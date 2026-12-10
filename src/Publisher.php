@@ -42,6 +42,7 @@ final class Publisher implements Registrable {
 	 * @param Settings          $settings  Ajustes.
 	 * @param Logger            $logger    Log.
 	 * @param Queue             $queue     Cola.
+	 * @param Rules             $rules     Reglas (salvaguarda de los trabajos automáticos).
 	 */
 	public function __construct(
 		private JobRepository $jobs,
@@ -50,7 +51,8 @@ final class Publisher implements Registrable {
 		private Templates $templates,
 		private Settings $settings,
 		private Logger $logger,
-		private Queue $queue
+		private Queue $queue,
+		private Rules $rules
 	) {}
 
 	/**
@@ -327,6 +329,13 @@ final class Publisher implements Registrable {
 			return 'skipped';
 		}
 
+		// Salvaguarda: un trabajo automático solo se publica si el canal sigue entre los
+		// elegidos (p. ej. "No publicar" marcado durante el retraso). Los manuales no se revalidan.
+		if ( 'auto' === $job->source && ! $this->still_targeted( $channel, $post ) ) {
+			$this->jobs->mark_skipped( $job->id, __( 'Ya no corresponde publicar en este canal (No publicar o cambio de reglas).', 'voceador' ) );
+			return 'skipped';
+		}
+
 		if ( ! $this->jobs->claim( $job->id ) ) {
 			// El trabajo pudo perder la carrera por dos motivos distintos: otro proceso lo
 			// tiene en running ahora mismo ("locked", reintentable más tarde), o ya no está
@@ -364,7 +373,14 @@ final class Publisher implements Registrable {
 		}
 
 		$caption = $this->templates->caption( $channel, $post );
-		$comment = (bool) $this->settings->get( 'execution.comment_enabled', $channel->settings ) ? $this->templates->comment( $channel, $post ) : '';
+		// Solo se salta el comentario por permisos si se conoce la lista: los canales
+		// conectados con token manual (fase 1b) no la tienen.
+		$comment            = '';
+		$missing_permission = array() !== $channel->scopes && ! $channel->has_scope( 'pages_manage_engagement' );
+		$comment_enabled    = (bool) $this->settings->get( 'execution.comment_enabled', $channel->settings );
+		if ( $comment_enabled && ! $missing_permission ) {
+			$comment = $this->templates->comment( $channel, $post );
+		}
 		$payload = new Payload( $caption, $media instanceof Media ? $media : null, (string) get_permalink( $post ), $comment );
 
 		$result = $adapter->publish( $channel, $payload );
@@ -384,6 +400,19 @@ final class Publisher implements Registrable {
 			)
 		);
 
+		if ( $comment_enabled && $missing_permission ) {
+			$this->logger->warning(
+				'comment_skipped',
+				'Comentario omitido: el canal no tiene el permiso pages_manage_engagement.',
+				array(
+					'job_id'     => $job->id,
+					'post_id'    => $job->post_id,
+					'channel_id' => $channel->id,
+					'reason'     => 'missing_permission',
+				)
+			);
+		}
+
 		$fresh = $this->jobs->find( $job->id ) ?? $job;
 
 		/**
@@ -400,6 +429,23 @@ final class Publisher implements Registrable {
 		}
 
 		return 'published';
+	}
+
+	/**
+	 * Si el canal sigue entre los destinos del post según skip, selección manual y reglas.
+	 *
+	 * @param Channel  $channel Canal.
+	 * @param \WP_Post $post    Post.
+	 * @return bool
+	 */
+	private function still_targeted( Channel $channel, \WP_Post $post ): bool {
+		foreach ( $this->rules->channels_for( $post ) as $target ) {
+			if ( $target->id === $channel->id ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

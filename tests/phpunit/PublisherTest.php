@@ -13,6 +13,7 @@ use Voceador\JobRepository;
 use Voceador\Logger;
 use Voceador\Publisher;
 use Voceador\Queue;
+use Voceador\Rules;
 use Voceador\Schema;
 use Voceador\Settings;
 use Voceador\Templates;
@@ -45,7 +46,7 @@ class PublisherTest extends WP_UnitTestCase {
 		$registry       = new ChannelRegistry( array( 'facebook_page' => fn() => new FacebookPageAdapter( $graph, $this->settings ) ) );
 		$queue          = new Queue( $this->jobs, $logger );
 
-		$this->publisher = new Publisher( $this->jobs, $this->channels, $registry, new Templates( $this->settings ), $this->settings, $logger, $queue );
+		$this->publisher = new Publisher( $this->jobs, $this->channels, $registry, new Templates( $this->settings ), $this->settings, $logger, $queue, new Rules( $this->channels, $this->settings ) );
 
 		$this->channel_id = $this->channels->insert(
 			array(
@@ -400,7 +401,7 @@ class PublisherTest extends WP_UnitTestCase {
 			)
 		);
 		$queue     = new Queue( $this->jobs, $logger );
-		$publisher = new Publisher( $this->jobs, $this->channels, $registry, new Templates( $this->settings ), $this->settings, $logger, $queue );
+		$publisher = new Publisher( $this->jobs, $this->channels, $registry, new Templates( $this->settings ), $this->settings, $logger, $queue, new Rules( $this->channels, $this->settings ) );
 
 		$channel_id = $this->channels->insert(
 			array(
@@ -452,7 +453,7 @@ class PublisherTest extends WP_UnitTestCase {
 		};
 		$registry  = new ChannelRegistry( array( 'capped' => static fn() => $adapter ) );
 		$queue     = new Queue( $this->jobs, $logger );
-		$publisher = new Publisher( $this->jobs, $this->channels, $registry, new Templates( $this->settings ), $this->settings, $logger, $queue );
+		$publisher = new Publisher( $this->jobs, $this->channels, $registry, new Templates( $this->settings ), $this->settings, $logger, $queue, new Rules( $this->channels, $this->settings ) );
 
 		$channel_id = $this->channels->insert(
 			array(
@@ -511,5 +512,79 @@ class PublisherTest extends WP_UnitTestCase {
 
 		$channel = $this->channels->find( $this->channel_id );
 		$this->assertSame( $expect_channel_paused ? 'paused' : 'active', $channel->status );
+	}
+
+	public function test_auto_job_is_skipped_if_post_marked_skip_after_enqueue(): void {
+		$id = $this->jobs->create_if_absent( $this->post_id, $this->channel_id, 'auto' );
+		update_post_meta( $this->post_id, Rules::META_SKIP, '1' );
+
+		$this->assertSame( 'skipped', $this->publisher->run( $id ) );
+
+		$job = $this->jobs->find( $id );
+		$this->assertSame( 'skipped', $job->status );
+		$this->assertSame( 'Ya no corresponde publicar en este canal (No publicar o cambio de reglas).', $job->error_message );
+		$this->assertCount( 0, $this->requests, 'Sin petición a Graph.' );
+	}
+
+	public function test_manual_job_is_not_revalidated(): void {
+		$this->responses[] = GraphResponses::ok(
+			array(
+				'id'      => '7',
+				'post_id' => '1001_7',
+			)
+		);
+		$id                = $this->jobs->create_if_absent( $this->post_id, $this->channel_id, 'manual' );
+		update_post_meta( $this->post_id, Rules::META_SKIP, '1' );
+
+		$this->assertSame( 'published', $this->publisher->run( $id ) );
+		$this->assertCount( 1, $this->requests );
+	}
+
+	public function test_comment_skipped_when_scopes_known_and_engagement_missing(): void {
+		$this->channels->delete( $this->channel_id );
+		$this->channel_id  = $this->channels->insert(
+			array(
+				'type'        => 'facebook_page',
+				'alias'       => 'S',
+				'remote_id'   => '1001',
+				'credentials' => array( 'access_token' => 'EAAt' ),
+				'scopes'      => array( 'pages_manage_posts' ),
+			)
+		);
+		$this->responses[] = GraphResponses::ok(
+			array(
+				'id'      => '7',
+				'post_id' => '1001_7',
+			)
+		);
+		$id                = $this->job();
+
+		$this->assertSame( 'published', $this->publisher->run( $id ) );
+
+		$job = $this->jobs->find( $id );
+		$this->assertSame( 'none', $job->comment_status );
+		$this->assertFalse( wp_next_scheduled( Queue::HOOK_COMMENT, array( $id ) ), 'No se programa el comentario.' );
+
+		global $wpdb;
+		$logger  = new Logger( $wpdb, new Schema( $wpdb ), 'debug' );
+		$skipped = array_values( array_filter( $logger->recent( array( 'job_id' => $id ) ), static fn( array $row ) => 'comment_skipped' === $row['event'] ) );
+		$this->assertCount( 1, $skipped );
+		$this->assertSame( 'missing_permission', $skipped[0]['context']['reason'] );
+		$this->assertSame( $this->channel_id, (int) $skipped[0]['channel_id'] );
+	}
+
+	public function test_comment_kept_when_scopes_empty(): void {
+		$this->responses[] = GraphResponses::ok(
+			array(
+				'id'      => '7',
+				'post_id' => '1001_7',
+			)
+		);
+		$id                = $this->job();
+
+		$this->assertSame( array(), $this->channels->find( $this->channel_id )->scopes );
+		$this->assertSame( 'published', $this->publisher->run( $id ) );
+		$this->assertSame( 'pending', $this->jobs->find( $id )->comment_status );
+		$this->assertNotFalse( wp_next_scheduled( Queue::HOOK_COMMENT, array( $id ) ) );
 	}
 }

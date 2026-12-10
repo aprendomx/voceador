@@ -38,8 +38,11 @@ tests_add_filter(
 		add_action(
 			'plugins_loaded',
 			static function (): void {
-				$plugin = \Voceador\Plugin::boot();
-				remove_action( 'transition_post_status', array( $plugin->get( \Voceador\Trigger::class ), 'on_transition' ), 20 );
+				$plugin  = \Voceador\Plugin::boot();
+				$trigger = $plugin->get( \Voceador\Trigger::class );
+				remove_action( 'transition_post_status', array( $trigger, 'on_transition' ), 20 );
+				remove_action( 'wp_after_insert_post', array( $trigger, 'on_after_insert' ), 20 );
+				remove_action( 'shutdown', array( $trigger, 'flush_pending' ) );
 			},
 			20
 		);

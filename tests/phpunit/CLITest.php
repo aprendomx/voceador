@@ -15,6 +15,7 @@ use Voceador\Logger;
 use Voceador\OAuth\Facebook;
 use Voceador\Publisher;
 use Voceador\Queue;
+use Voceador\Rules;
 use Voceador\Schema;
 use Voceador\Settings;
 use Voceador\Templates;
@@ -41,7 +42,7 @@ class CLITest extends WP_UnitTestCase {
 		$graph          = new GraphClient( $settings, $logger );
 		$registry       = new ChannelRegistry( array( 'facebook_page' => static fn() => new FacebookPageAdapter( $graph, $settings ) ) );
 		$queue          = new Queue( $jobs, $logger );
-		$publisher      = new Publisher( $jobs, $this->channels, $registry, new Templates( $settings ), $settings, $logger, $queue );
+		$publisher      = new Publisher( $jobs, $this->channels, $registry, new Templates( $settings ), $settings, $logger, $queue, new Rules( $this->channels, $settings ) );
 		$crypto         = new Crypto( str_repeat( 'k', SODIUM_CRYPTO_SECRETBOX_KEYBYTES ) );
 		// La app de Meta se deja sin configurar aquí, como en un sitio recién activado; los
 		// tests que necesitan una app configurada (p. ej. para que TokenManager::check() llegue

@@ -205,7 +205,8 @@ final class Plugin {
 				$c->get( Templates::class ),
 				$c->get( Settings::class ),
 				$c->get( Logger::class ),
-				$c->get( Queue::class )
+				$c->get( Queue::class ),
+				$c->get( Rules::class )
 			);
 		};
 
