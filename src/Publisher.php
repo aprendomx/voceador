@@ -370,22 +370,17 @@ final class Publisher implements Registrable {
 		}
 
 		if ( $media->is_empty() ) {
-			if ( 'feed' !== (string) $this->settings->get( 'image.no_image', $channel->settings ) ) {
+			if ( self::skips_without_image( $channel, $this->settings ) ) {
 				$this->jobs->mark_skipped( $job->id, __( 'El post no tiene imagen destacada.', 'voceador' ) );
 				return 'skipped';
 			}
 			$media = null;
 		}
 
-		$caption = $this->templates->caption( $channel, $post );
-		// Solo se salta el comentario por permisos si se conoce la lista: los canales
-		// conectados con token manual (fase 1b) no la tienen.
-		$comment            = '';
-		$missing_permission = array() !== $channel->scopes && ! $channel->has_scope( 'pages_manage_engagement' );
-		$comment_enabled    = (bool) $this->settings->get( 'execution.comment_enabled', $channel->settings );
-		if ( $comment_enabled && ! $missing_permission ) {
-			$comment = $this->templates->comment( $channel, $post );
-		}
+		$caption      = $this->templates->caption( $channel, $post );
+		$comment_skip = self::comment_skip_reason( $channel, $this->settings );
+		$comment      = null === $comment_skip ? $this->templates->comment( $channel, $post ) : '';
+
 		$payload = new Payload( $caption, $media instanceof Media ? $media : null, (string) get_permalink( $post ), $comment );
 
 		$result = $adapter->publish( $channel, $payload );
@@ -405,7 +400,7 @@ final class Publisher implements Registrable {
 			)
 		);
 
-		if ( $comment_enabled && $missing_permission ) {
+		if ( 'comment_missing_permission' === $comment_skip ) {
 			$this->logger->warning(
 				'comment_skipped',
 				'Comentario omitido: el canal no tiene el permiso pages_manage_engagement.',
@@ -434,6 +429,39 @@ final class Publisher implements Registrable {
 		}
 
 		return 'published';
+	}
+
+	/**
+	 * Motivo por el que no se publicará el comentario en un canal (lo usa también la vista previa).
+	 *
+	 * Solo se salta por permisos si se conoce la lista: los canales conectados con token
+	 * manual (fase 1b) no la tienen.
+	 *
+	 * @param Channel  $channel  Canal.
+	 * @param Settings $settings Ajustes.
+	 * @return string|null `comment_disabled`, `comment_missing_permission` o null si se publica.
+	 */
+	public static function comment_skip_reason( Channel $channel, Settings $settings ): ?string {
+		if ( ! (bool) $settings->get( 'execution.comment_enabled', $channel->settings ) ) {
+			return 'comment_disabled';
+		}
+
+		if ( array() !== $channel->scopes && ! $channel->has_scope( 'pages_manage_engagement' ) ) {
+			return 'comment_missing_permission';
+		}
+
+		return null;
+	}
+
+	/**
+	 * Si un post sin imagen destacada se salta en el canal (`image.no_image` distinto de `feed`).
+	 *
+	 * @param Channel  $channel  Canal.
+	 * @param Settings $settings Ajustes.
+	 * @return bool
+	 */
+	public static function skips_without_image( Channel $channel, Settings $settings ): bool {
+		return 'feed' !== (string) $settings->get( 'image.no_image', $channel->settings );
 	}
 
 	/**

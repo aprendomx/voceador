@@ -23,6 +23,13 @@ final class Settings {
 	public const NETWORK_OPTION = 'network_defaults';
 
 	/**
+	 * Valores sin guardar que se fusionan sobre la capa del sitio (vista previa).
+	 *
+	 * @var array
+	 */
+	private array $site_overrides = array();
+
+	/**
 	 * Valores por defecto.
 	 *
 	 * @return array
@@ -112,12 +119,25 @@ final class Settings {
 	}
 
 	/**
+	 * Copia cuya capa de sitio es la guardada fusionada con `$site`, sin guardar nada.
+	 *
+	 * @param array $site Árbol parcial (por ejemplo, el formulario de Ajustes).
+	 * @return Settings
+	 */
+	public function with_site_overrides( array $site ): Settings {
+		$copy                 = clone $this;
+		$copy->site_overrides = self::merge( $this->site_overrides, $site );
+
+		return $copy;
+	}
+
+	/**
 	 * Guarda ajustes del sitio fusionándolos con los existentes.
 	 *
 	 * @param array $values Árbol parcial.
 	 */
 	public function update( array $values ): void {
-		$current = $this->site();
+		$current = $this->stored_site();
 		$merged  = self::merge( $current, $values );
 
 		if ( false === get_option( VOCEADOR_PREFIX . self::OPTION ) ) {
@@ -147,11 +167,20 @@ final class Settings {
 	}
 
 	/**
-	 * Ajustes guardados en el sitio.
+	 * Capa del sitio: lo guardado más los valores sin guardar de {@see with_site_overrides()}.
 	 *
 	 * @return array
 	 */
 	private function site(): array {
+		return array() === $this->site_overrides ? $this->stored_site() : self::merge( $this->stored_site(), $this->site_overrides );
+	}
+
+	/**
+	 * Ajustes guardados en el sitio.
+	 *
+	 * @return array
+	 */
+	private function stored_site(): array {
 		$stored = get_option( VOCEADOR_PREFIX . self::OPTION, array() );
 
 		return is_array( $stored ) ? $stored : array();

@@ -27,12 +27,15 @@ final class Rules {
 	/**
 	 * Constructor.
 	 *
-	 * @param ChannelRepository $channels Canales.
-	 * @param Settings          $settings Ajustes.
+	 * @param ChannelRepository $channels         Canales.
+	 * @param Settings          $settings         Ajustes.
+	 * @param array             $channel_settings Ajustes sin guardar por id de canal, que
+	 *                                            sustituyen a los guardados (vista previa).
 	 */
 	public function __construct(
 		private ChannelRepository $channels,
-		private Settings $settings
+		private Settings $settings,
+		private array $channel_settings = array()
 	) {}
 
 	/**
@@ -69,7 +72,7 @@ final class Rules {
 		}
 
 		if ( $manual ) {
-			$targets = array_values( array_filter( $this->channels->active(), static fn( Channel $c ) => in_array( $c->id, $manual, true ) ) );
+			$targets = array_values( array_filter( $this->active(), static fn( Channel $c ) => in_array( $c->id, $manual, true ) ) );
 		} else {
 			$targets = $this->automatic_for( $post, $ctx );
 		}
@@ -95,7 +98,7 @@ final class Rules {
 	public function automatic_for( \WP_Post $post, ?PostContext $ctx = null ): array {
 		return array_values(
 			array_filter(
-				$this->channels->active(),
+				$this->active(),
 				fn( Channel $c ) => $this->matches( $c, $post, $ctx )
 			)
 		);
@@ -132,6 +135,18 @@ final class Rules {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Canales activos, con los ajustes sin guardar aplicados.
+	 *
+	 * @return Channel[]
+	 */
+	public function active(): array {
+		return array_map(
+			fn( Channel $c ) => isset( $this->channel_settings[ $c->id ] ) ? $c->with_settings( (array) $this->channel_settings[ $c->id ] ) : $c,
+			$this->channels->active()
+		);
 	}
 
 	/**

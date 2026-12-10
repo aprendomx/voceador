@@ -215,6 +215,10 @@ final class Plugin {
 			return new Rules( $c->get( ChannelRepository::class ), $c->get( Settings::class ) );
 		};
 
+		$this->factories[ Preview::class ] = static function ( Plugin $c ): Preview {
+			return new Preview( $c->get( Settings::class ), $c->get( ChannelRepository::class ) );
+		};
+
 		$this->factories[ Trigger::class ] = static function ( Plugin $c ): Trigger {
 			return new Trigger( $c->get( Rules::class ), $c->get( JobRepository::class ), $c->get( Queue::class ), $c->get( Settings::class ), $c->get( Logger::class ) );
 		};

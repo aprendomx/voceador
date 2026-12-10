@@ -44,4 +44,30 @@ class ChannelTest extends WP_UnitTestCase {
 		$this->assertTrue( ( new UsageLimits( 10, 25 ) )->has_capacity() );
 		$this->assertFalse( ( new UsageLimits( 25, 25 ) )->has_capacity() );
 	}
+
+	public function test_with_settings_returns_copy_keeping_other_fields(): void {
+		$channel = new Channel(
+			array(
+				'id'          => 3,
+				'type'        => 'facebook_page',
+				'alias'       => 'A',
+				'remote_id'   => '9',
+				'avatar_url'  => 'https://example.com/a.png',
+				'credentials' => array( 'access_token' => 'EAAx' ),
+				'scopes'      => array( 'pages_manage_posts' ),
+				'status'      => 'paused',
+				'settings'    => array( 'templates' => array( 'caption' => 'Viejo' ) ),
+				'created_at'  => '2026-01-01 00:00:00',
+			)
+		);
+
+		$copy = $channel->with_settings( array( 'templates' => array( 'caption' => 'Nuevo' ) ) );
+
+		$this->assertNotSame( $channel, $copy );
+		$this->assertSame( array( 'templates' => array( 'caption' => 'Nuevo' ) ), $copy->settings );
+		$this->assertSame( array( 'templates' => array( 'caption' => 'Viejo' ) ), $channel->settings );
+		$expected             = get_object_vars( $channel );
+		$expected['settings'] = $copy->settings;
+		$this->assertSame( $expected, get_object_vars( $copy ) );
+	}
 }
