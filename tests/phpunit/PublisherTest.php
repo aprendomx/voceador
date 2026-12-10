@@ -17,6 +17,7 @@ use Voceador\Rules;
 use Voceador\Schema;
 use Voceador\Settings;
 use Voceador\Templates;
+use Voceador\Tests\Fixtures\FakeAdapter;
 use Voceador\Tests\Fixtures\GraphResponses;
 
 class PublisherTest extends WP_UnitTestCase {
@@ -159,6 +160,81 @@ class PublisherTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'message' => get_permalink( $this->post_id ) ), end( $this->requests )['args']['body'] );
 
 		$this->assertSame( 'skipped', $this->publisher->run_comment( $id ), 'Ya comentado.' );
+	}
+
+	private function publish_with_comment(): int {
+		$this->responses[] = GraphResponses::ok( array( 'post_id' => '1001_7' ) );
+		$id                = $this->job();
+		$this->publisher->run( $id );
+		$this->responses[] = GraphResponses::ok( array( 'id' => '1001_7_1' ) );
+		$this->publisher->run_comment( $id );
+		$this->requests = array();
+
+		return $id;
+	}
+
+	public function test_run_update_edits_post_and_comment_and_marks_job(): void {
+		$id = $this->publish_with_comment();
+		wp_update_post(
+			array(
+				'ID'         => $this->post_id,
+				'post_title' => 'Título corregido',
+			)
+		);
+
+		$this->responses[] = GraphResponses::ok( array( 'success' => true ) );
+		$this->responses[] = GraphResponses::ok( array( 'success' => true ) );
+		$this->assertSame( 'updated', $this->publisher->run_update( $id ) );
+
+		$this->assertCount( 2, $this->requests );
+		$this->assertStringEndsWith( '/1001_7', $this->requests[0]['url'] );
+		$this->assertStringContainsString( 'corregido', $this->requests[0]['args']['body']['message'] );
+		$this->assertStringEndsWith( '/1001_7_1', $this->requests[1]['url'] );
+		$this->assertSame( get_permalink( $this->post_id ), $this->requests[1]['args']['body']['message'] );
+
+		$job = $this->jobs->find( $id );
+		$this->assertNotNull( $job->remote_edited_at );
+		$this->assertSame( 'published', $job->status );
+	}
+
+	public function test_run_update_unsupported_for_non_editable_adapter(): void {
+		global $wpdb;
+		$schema   = new Schema( $wpdb );
+		$logger   = new Logger( $wpdb, $schema, 'debug' );
+		$registry = new ChannelRegistry( array( 'fake' => static fn() => new FakeAdapter() ) );
+		$fake_pub = new Publisher( $this->jobs, $this->channels, $registry, new Templates( $this->settings ), $this->settings, $logger, new Queue( $this->jobs, $logger ), new Rules( $this->channels, $this->settings ) );
+		$fake_id  = $this->channels->insert(
+			array(
+				'type'        => 'fake',
+				'alias'       => 'F',
+				'remote_id'   => '55',
+				'credentials' => array(),
+			)
+		);
+		$job_id   = $this->jobs->create_if_absent( $this->post_id, $fake_id );
+		$this->jobs->mark_published( $job_id, 'r1', 'https://x', false );
+
+		$this->assertFalse( $fake_pub->supports_update( $this->channels->find( $fake_id ) ) );
+		$this->assertSame( 'unsupported', $fake_pub->run_update( $job_id ) );
+		$this->assertTrue( $this->publisher->supports_update( $this->channels->find( $this->channel_id ) ) );
+		$this->assertSame( 'not_published', $this->publisher->run_update( $this->job() ), 'Un trabajo sin publicar no se edita.' );
+	}
+
+	public function test_run_update_failure_keeps_published_status(): void {
+		$id = $this->publish_with_comment();
+
+		$this->responses[] = GraphResponses::error( 400, 100, 'Invalid' );
+		$this->assertSame( 'failed', $this->publisher->run_update( $id ) );
+
+		$job = $this->jobs->find( $id );
+		$this->assertSame( 'published', $job->status );
+		$this->assertNull( $job->remote_edited_at );
+		$this->assertNull( $job->error_code );
+
+		$this->responses[] = GraphResponses::error( 403, 200, 'Permissions error' );
+		$this->assertSame( 'failed', $this->publisher->run_update( $id ) );
+		$this->assertSame( 'published', $this->jobs->find( $id )->status );
+		$this->assertSame( 'paused', $this->channels->find( $this->channel_id )->status );
 	}
 
 	public function test_run_comment_transient_error_reschedules_and_spam_does_not(): void {

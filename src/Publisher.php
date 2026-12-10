@@ -9,6 +9,7 @@ namespace Voceador;
 
 use Voceador\Channels\Channel;
 use Voceador\Channels\ChannelRegistry;
+use Voceador\Channels\EditableChannel;
 use Voceador\Channels\Media;
 use Voceador\Channels\Payload;
 
@@ -61,6 +62,7 @@ final class Publisher implements Registrable {
 	public function register_hooks(): void {
 		add_action( Queue::HOOK_RUN, array( $this, 'run' ) );
 		add_action( Queue::HOOK_COMMENT, array( $this, 'run_comment' ) );
+		add_action( Queue::HOOK_UPDATE, array( $this, 'run_update' ) );
 	}
 
 	/**
@@ -137,6 +139,43 @@ final class Publisher implements Registrable {
 
 				return 'failed';
 			}
+		} finally {
+			delete_transient( $lock );
+		}
+	}
+
+	/**
+	 * Indica si el canal permite corregir lo ya publicado.
+	 *
+	 * @param Channel $c Canal.
+	 * @return bool
+	 */
+	public function supports_update( Channel $c ): bool {
+		return $this->registry->adapter( $c->type ) instanceof EditableChannel;
+	}
+
+	/**
+	 * Corrige en la red el texto y el comentario de un trabajo ya publicado.
+	 *
+	 * Regenera caption y comentario con los valores guardados. Un fallo nunca cambia
+	 * `status = published`: se registra, y en auth/permission se pausa el canal.
+	 *
+	 * @param int $job_id Id.
+	 * @return string updated, unsupported, not_published o failed.
+	 */
+	public function run_update( int $job_id ): string {
+		$lock = VOCEADOR_PREFIX . 'lock_update_' . $job_id;
+
+		if ( false !== get_transient( $lock ) ) {
+			return 'failed';
+		}
+		set_transient( $lock, time(), self::LOCK_TTL );
+
+		try {
+			return $this->execute_update( $job_id );
+		} catch ( \Throwable $e ) {
+			$this->logger->error( 'exception', $e->getMessage(), array( 'job_id' => $job_id ) );
+			return 'failed';
 		} finally {
 			delete_transient( $lock );
 		}
@@ -556,5 +595,90 @@ final class Publisher implements Registrable {
 		}
 
 		return 'failed';
+	}
+
+	/**
+	 * Cuerpo de run_update() una vez tomado el lock.
+	 *
+	 * @param int $job_id Id.
+	 * @return string
+	 */
+	private function execute_update( int $job_id ): string {
+		$job = $this->jobs->find( $job_id );
+		if ( null === $job || ! $job->is_published() ) {
+			return 'not_published';
+		}
+
+		$channel = $this->channels->find( $job->channel_id );
+		$post    = get_post( $job->post_id );
+		if ( null === $channel || ! $channel->is_active() || ! $post instanceof \WP_Post ) {
+			return 'not_published';
+		}
+
+		$adapter = $this->registry->adapter( $channel->type );
+		if ( ! $adapter instanceof EditableChannel ) {
+			return 'unsupported';
+		}
+
+		$context = array(
+			'job_id'     => $job->id,
+			'post_id'    => $job->post_id,
+			'channel_id' => $channel->id,
+		);
+
+		$result = $adapter->update_text( $channel, (string) $job->remote_id, $this->templates->caption( $channel, $post ) );
+		if ( is_wp_error( $result ) ) {
+			$this->update_failed( $channel, $result, $context );
+			return 'failed';
+		}
+		$this->logger->info( 'post_updated', 'Publicación corregida', $context );
+
+		$text = $this->templates->comment( $channel, $post );
+		if ( null !== $job->remote_comment_id && '' !== $job->remote_comment_id && '' !== $text && null === self::comment_skip_reason( $channel, $this->settings ) ) {
+			$result = $adapter->update_comment( $channel, $job->remote_comment_id, $text );
+			if ( is_wp_error( $result ) ) {
+				$this->update_failed( $channel, $result, $context );
+				return 'failed';
+			}
+			$this->logger->info( 'comment_updated', 'Comentario corregido', $context + array( 'remote_comment_id' => $job->remote_comment_id ) );
+		}
+
+		$this->jobs->mark_remote_edited( $job->id );
+
+		return 'updated';
+	}
+
+	/**
+	 * Registra un fallo al corregir sin tocar el estado del trabajo.
+	 *
+	 * No usa handle_error(): este marcaría el trabajo como fallido. Sí pausa el canal
+	 * cuando el error es de autenticación o permisos, igual que una publicación.
+	 *
+	 * @param Channel   $channel Canal.
+	 * @param \WP_Error $error   Error normalizado.
+	 * @param array     $context Contexto del log.
+	 */
+	private function update_failed( Channel $channel, \WP_Error $error, array $context ): void {
+		$class   = (string) $error->get_error_code();
+		$data    = (array) $error->get_error_data();
+		$message = Logger::redact_string( $error->get_error_message() );
+
+		if ( in_array( $class, array( 'auth', 'permission' ), true ) ) {
+			$this->channels->set_status(
+				$channel->id,
+				'paused',
+				array(
+					'message'    => $message,
+					'class'      => $class,
+					'graph_code' => $data['graph_code'] ?? 0,
+				)
+			);
+			self::add_notice(
+				Notices::key_for_channel( $channel->id ),
+				sprintf( /* translators: 1: alias del canal, 2: mensaje de error */ __( 'Voceador pausó el canal "%1$s": %2$s. Vuelve a conectarlo desde Voceador → Conexiones.', 'voceador' ), $channel->alias, $message )
+			);
+		}
+
+		$this->logger->log( in_array( $class, array( 'auth', 'permission', 'fatal' ), true ) ? 'error' : 'warning', 'update_failed', $message, $context + array( 'class' => $class ) );
 	}
 }

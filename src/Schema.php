@@ -15,7 +15,7 @@ final class Schema {
 	/**
 	 * Versión del esquema. Súbela cada vez que cambie el SQL de install().
 	 */
-	public const DB_VERSION = '2';
+	public const DB_VERSION = '3';
 
 	/**
 	 * Nombres cortos de las tablas del plugin.
@@ -187,6 +187,7 @@ final class Schema {
 			comment_attempts smallint(5) unsigned NOT NULL DEFAULT 0,
 			scheduled_at datetime NULL,
 			published_at datetime NULL,
+			remote_edited_at datetime NULL,
 			error_code varchar(40) NULL,
 			error_message text NULL,
 			source varchar(20) NOT NULL DEFAULT 'auto',

@@ -25,6 +25,11 @@ final class Queue implements Registrable {
 	public const HOOK_COMMENT = 'voceador_run_comment';
 
 	/**
+	 * Hook que corrige en la red lo ya publicado. Recibe el id del trabajo.
+	 */
+	public const HOOK_UPDATE = 'voceador_update_job';
+
+	/**
 	 * Hook del barrido periódico.
 	 */
 	public const HOOK_SWEEP = 'voceador_sweep';
@@ -71,6 +76,7 @@ final class Queue implements Registrable {
 
 		add_action( self::HOOK_RUN, array( $this, 'touch' ), 1 );
 		add_action( self::HOOK_COMMENT, array( $this, 'touch' ), 1 );
+		add_action( self::HOOK_UPDATE, array( $this, 'touch' ), 1 );
 		add_action( self::HOOK_SWEEP, array( $this, 'touch' ), 1 );
 	}
 
@@ -163,6 +169,16 @@ final class Queue implements Registrable {
 	 */
 	public function schedule_comment( int $job_id, int $delay_seconds ): void {
 		$this->schedule( self::HOOK_COMMENT, $job_id, $delay_seconds );
+	}
+
+	/**
+	 * Programa la corrección de lo ya publicado de un trabajo.
+	 *
+	 * @param int $job_id        Id.
+	 * @param int $delay_seconds Retraso.
+	 */
+	public function schedule_update( int $job_id, int $delay_seconds = 0 ): void {
+		$this->schedule( self::HOOK_UPDATE, $job_id, $delay_seconds );
 	}
 
 	/**

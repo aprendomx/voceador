@@ -104,6 +104,13 @@ final class Job {
 	public readonly ?string $published_at;
 
 	/**
+	 * Fecha de la última corrección enviada a la red (UTC, MySQL), o null si nunca se corrigió.
+	 *
+	 * @var string|null
+	 */
+	public readonly ?string $remote_edited_at;
+
+	/**
 	 * Código de error normalizado del último fallo, o null.
 	 *
 	 * @var string|null
@@ -157,6 +164,7 @@ final class Job {
 		$this->comment_attempts  = (int) ( $row['comment_attempts'] ?? 0 );
 		$this->scheduled_at      = isset( $row['scheduled_at'] ) ? (string) $row['scheduled_at'] : null;
 		$this->published_at      = isset( $row['published_at'] ) ? (string) $row['published_at'] : null;
+		$this->remote_edited_at  = isset( $row['remote_edited_at'] ) ? (string) $row['remote_edited_at'] : null;
 		$this->error_code        = isset( $row['error_code'] ) ? (string) $row['error_code'] : null;
 		$this->error_message     = isset( $row['error_message'] ) ? (string) $row['error_message'] : null;
 		$this->source            = (string) ( $row['source'] ?? 'auto' );

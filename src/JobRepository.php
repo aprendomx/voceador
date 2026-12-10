@@ -160,6 +160,16 @@ final class JobRepository {
 	}
 
 	/**
+	 * Registra que lo ya publicado se corrigió en la red, sin tocar el estado.
+	 *
+	 * @param int $id Id.
+	 * @return bool true salvo error de consulta.
+	 */
+	public function mark_remote_edited( int $id ): bool {
+		return $this->set( $id, array( 'remote_edited_at' => current_time( 'mysql', true ) ) );
+	}
+
+	/**
 	 * Marca el trabajo como fallido.
 	 *
 	 * @param int    $id            Id.
