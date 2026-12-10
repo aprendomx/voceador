@@ -364,7 +364,7 @@ final class Templates {
 
 		foreach ( $chain as $source ) {
 			$value = match ( (string) $source ) {
-				'message' => null !== $ctx->message ? $ctx->message : (string) get_post_meta( $post->ID, '_voceador_message_fb', true ),
+				'message' => null !== $ctx->message ? $ctx->message : (string) get_post_meta( $post->ID, EditorIntegration::META_MESSAGE, true ),
 				'excerpt' => $this->excerpt( $post, $ctx ),
 				'title'   => null !== $ctx->title ? $ctx->title : get_the_title( $post ),
 				default   => '',

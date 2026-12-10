@@ -27,6 +27,7 @@ final class Plugin {
 		OAuth\Facebook::class,
 		TokenManager::class,
 		Admin\ConnectionsPage::class,
+		EditorIntegration::class,
 	);
 
 	/**
@@ -216,6 +217,10 @@ final class Plugin {
 
 		$this->factories[ Trigger::class ] = static function ( Plugin $c ): Trigger {
 			return new Trigger( $c->get( Rules::class ), $c->get( JobRepository::class ), $c->get( Queue::class ), $c->get( Settings::class ), $c->get( Logger::class ) );
+		};
+
+		$this->factories[ EditorIntegration::class ] = static function ( Plugin $c ): EditorIntegration {
+			return new EditorIntegration( $c->get( Settings::class ), $c->get( ChannelRepository::class ) );
 		};
 
 		$this->factories[ OAuth\Facebook::class ] = static function ( Plugin $c ): OAuth\Facebook {
