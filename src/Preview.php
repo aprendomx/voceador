@@ -8,6 +8,7 @@
 namespace Voceador;
 
 use Voceador\Channels\Channel;
+use Voceador\Channels\ChannelRegistry;
 
 /**
  * Calcula, para cada canal activo, el caption y el comentario que se publicarían y sus avisos.
@@ -22,10 +23,12 @@ final class Preview {
 	 *
 	 * @param Settings          $settings Ajustes.
 	 * @param ChannelRepository $channels Canales.
+	 * @param ChannelRegistry   $registry Adaptadores (preparan la imagen igual que al publicar).
 	 */
 	public function __construct(
 		private Settings $settings,
-		private ChannelRepository $channels
+		private ChannelRepository $channels,
+		private ChannelRegistry $registry
 	) {}
 
 	/**
@@ -52,7 +55,6 @@ final class Preview {
 
 		$selected  = self::ids( $rules->channels_for( $post, $ctx ) );
 		$automatic = self::ids( $rules->automatic_for( $post, $ctx ) );
-		$has_image = has_post_thumbnail( $post );
 
 		$out = array();
 		foreach ( $rules->active() as $channel ) {
@@ -75,7 +77,14 @@ final class Preview {
 			if ( null !== $skip ) {
 				$warnings[] = self::warning( $skip );
 			}
-			if ( ! $has_image && Publisher::skips_without_image( $channel, $settings ) ) {
+			$media = $this->registry->has( $channel->type ) ? $this->registry->adapter( $channel->type )->prepare_media( $channel, $post ) : null;
+			if ( is_wp_error( $media ) ) {
+				// La publicación fallaría aquí: se muestra el mismo error.
+				$warnings[] = array(
+					'code'    => 'media_error',
+					'message' => $media->get_error_message(),
+				);
+			} elseif ( null !== $media && Publisher::skips_for_media( $media, $channel, $settings ) ) {
 				$warnings[] = self::warning( 'no_image_skip' );
 			}
 			if ( ! $published ) {

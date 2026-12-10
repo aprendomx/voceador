@@ -216,7 +216,7 @@ final class Plugin {
 		};
 
 		$this->factories[ Preview::class ] = static function ( Plugin $c ): Preview {
-			return new Preview( $c->get( Settings::class ), $c->get( ChannelRepository::class ) );
+			return new Preview( $c->get( Settings::class ), $c->get( ChannelRepository::class ), $c->get( Channels\ChannelRegistry::class ) );
 		};
 
 		$this->factories[ Trigger::class ] = static function ( Plugin $c ): Trigger {

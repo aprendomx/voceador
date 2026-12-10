@@ -369,11 +369,11 @@ final class Publisher implements Registrable {
 			return $this->handle_error( $job, $channel, $media );
 		}
 
+		if ( self::skips_for_media( $media, $channel, $this->settings ) ) {
+			$this->jobs->mark_skipped( $job->id, __( 'El post no tiene imagen destacada.', 'voceador' ) );
+			return 'skipped';
+		}
 		if ( $media->is_empty() ) {
-			if ( self::skips_without_image( $channel, $this->settings ) ) {
-				$this->jobs->mark_skipped( $job->id, __( 'El post no tiene imagen destacada.', 'voceador' ) );
-				return 'skipped';
-			}
 			$media = null;
 		}
 
@@ -454,14 +454,18 @@ final class Publisher implements Registrable {
 	}
 
 	/**
-	 * Si un post sin imagen destacada se salta en el canal (`image.no_image` distinto de `feed`).
+	 * Si el trabajo se salta por la imagen preparada (lo usa también la vista previa).
 	 *
+	 * La imagen es la que devuelve `prepare_media()` del adaptador, ya con el filtro
+	 * `voceador_image` aplicado: se salta si queda vacía y `image.no_image` no es `feed`.
+	 *
+	 * @param Media    $media    Imagen preparada.
 	 * @param Channel  $channel  Canal.
 	 * @param Settings $settings Ajustes.
 	 * @return bool
 	 */
-	public static function skips_without_image( Channel $channel, Settings $settings ): bool {
-		return 'feed' !== (string) $settings->get( 'image.no_image', $channel->settings );
+	public static function skips_for_media( Media $media, Channel $channel, Settings $settings ): bool {
+		return $media->is_empty() && 'feed' !== (string) $settings->get( 'image.no_image', $channel->settings );
 	}
 
 	/**

@@ -6,6 +6,7 @@
 use Voceador\ChannelRepository;
 use Voceador\Channels\ChannelRegistry;
 use Voceador\Channels\FacebookPageAdapter;
+use Voceador\Channels\Media;
 use Voceador\Crypto;
 use Voceador\GraphClient;
 use Voceador\JobRepository;
@@ -47,7 +48,7 @@ class PreviewTest extends WP_UnitTestCase {
 		$registry       = new ChannelRegistry( array( 'facebook_page' => fn() => new FacebookPageAdapter( $graph, $this->settings ) ) );
 
 		$this->publisher = new Publisher( $this->jobs, $this->channels, $registry, new Templates( $this->settings ), $this->settings, $logger, new Queue( $this->jobs, $logger ), new Rules( $this->channels, $this->settings ) );
-		$this->preview   = new Preview( $this->settings, $this->channels );
+		$this->preview   = new Preview( $this->settings, $this->channels, $registry );
 
 		$this->channel_id = $this->channels->insert(
 			array(
@@ -376,5 +377,33 @@ class PreviewTest extends WP_UnitTestCase {
 		// "No publicar": nada seleccionado.
 		$preview = $this->preview->for_post( $post, new PostContext( skip: true ) );
 		$this->assertSame( array( false, false ), array_column( $preview, 'selected' ) );
+	}
+
+	public function test_image_warnings_follow_prepared_media_like_publisher(): void {
+		$imageless = get_post( self::factory()->post->create() );
+		$codes     = fn( \WP_Post $post ): array => $this->codes( $this->row( $this->preview->for_post( $post, PostContext::none() ), $this->channel_id ) );
+
+		// Imagen de respaldo por filtro en un post sin destacada: se publica, sin aviso.
+		$fallback = static fn() => new Media( '', 'https://example.com/respaldo.jpg', 'image/jpeg', 100 );
+		add_filter( 'voceador_image', $fallback );
+		$this->assertNotContains( 'no_image_skip', $codes( $imageless ) );
+		remove_filter( 'voceador_image', $fallback );
+		$this->assertContains( 'no_image_skip', $codes( $imageless ) );
+
+		// Un filtro que vacía la imagen de un post con destacada (no_image = skip): se salta.
+		$this->assertNotContains( 'no_image_skip', $codes( get_post( $this->post_id ) ) );
+		$empty = static fn() => new Media();
+		add_filter( 'voceador_image', $empty );
+		$this->assertContains( 'no_image_skip', $codes( get_post( $this->post_id ) ) );
+		remove_filter( 'voceador_image', $empty );
+
+		// Error al preparar la imagen: la publicación fallaría, aviso con su mensaje.
+		$error = static fn() => new \WP_Error( 'media', 'Imagen rota' );
+		add_filter( 'voceador_image', $error );
+		$row   = $this->row( $this->preview->for_post( get_post( $this->post_id ), PostContext::none() ), $this->channel_id );
+		remove_filter( 'voceador_image', $error );
+		$this->assertContains( 'media_error', $this->codes( $row ) );
+		$this->assertContains( 'Imagen rota', array_column( $row['warnings'], 'message' ) );
+		$this->assertNotContains( 'no_image_skip', $this->codes( $row ) );
 	}
 }
