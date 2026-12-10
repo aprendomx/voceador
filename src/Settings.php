@@ -37,9 +37,10 @@ final class Settings {
 				'exclude'    => array(),
 			),
 			'templates'     => array(
-				'caption'         => "{title}\n\n{excerpt}",
+				'caption'         => "{title}\n\n{social_message}",
 				'comment'         => '{permalink}',
 				'max_length'      => 0,
+				'utm'             => '',
 				'social_fallback' => array( 'message', 'excerpt', 'title' ),
 			),
 			'image'         => array(
