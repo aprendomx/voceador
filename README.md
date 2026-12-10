@@ -2,7 +2,7 @@
 
 **Voceador – Autopublicación de notas en redes sociales** es un plugin de WordPress que anuncia automáticamente en Páginas de Facebook y cuentas de Instagram cada nota que se publica por primera vez en un sitio de noticias.
 
-> Estado: fase 2 completada: conexión con Facebook por OAuth desde el escritorio, credenciales cifradas y revisión diaria de la salud de los tokens con avisos. Falta Instagram, panel del editor, wizard y la pantalla de ajustes completos (reglas, plantillas y ejecución).
+> Estado: fase 3 completada (0.3.0): pantalla de Ajustes con reglas y plantillas por canal, panel "Redes" en el editor y actualización del post publicado en Facebook. Antes: conexión con Facebook por OAuth, credenciales cifradas y revisión diaria de la salud de los tokens (fase 2). Falta Instagram, el wizard de instalación y los ajustes de ejecución.
 
 ## Documentación
 
@@ -22,6 +22,32 @@ Cada sitio usa su propia app de Meta. En modo desarrollo no hace falta la revisi
 3. Registra la URI de redirección **exacta** que muestra Voceador → Conexiones en "URI de redireccionamiento de OAuth válidos": en Inicio de sesión con Facebook → Configuración o, en las apps de tipo Empresa, Inicio de sesión con Facebook para empresas → Configurar.
 4. Pega el App ID y el App Secret en Voceador → Conexiones. Si alguna Página está en un portafolio comercial, marca "Mis Páginas están en un Business Manager": sin `business_management`, Facebook no la incluye en `me/accounts` y no aparece en la lista.
 5. Pulsa "Conectar con Facebook", autoriza las Páginas en la ventana de Meta y marca en Voceador las que quieres conectar.
+
+## Ajustes, reglas y plantillas
+
+Voceador → Ajustes tiene una sección general y, por cada canal, un bloque "Personalizar" con la opción "Heredar" para volver a lo general. Cada canal hereda de la configuración del sitio, la de la red (en Multisite) y los valores por defecto, en ese orden.
+
+- **Reglas:** activar o no la publicación, tipos de contenido y términos a incluir o excluir.
+- **Plantillas:** una para el pie de la foto (por defecto `{title}` + línea en blanco + `{social_message}`) y otra para el comentario (por defecto `{permalink}`).
+- **Texto social de respaldo:** el orden en que se busca el texto cuando la nota no trae uno propio (por defecto mensaje, extracto, título).
+- **UTM, longitud máxima y comentario:** parámetros que se añaden al enlace, tope de caracteres y si se deja o no el comentario.
+- **Vista previa:** se calcula sobre una nota publicada reciente con los valores sin guardar de la pantalla.
+
+### Marcadores
+
+`{title}` título del post, `{excerpt}` extracto (o las primeras 40 palabras), `{permalink}` enlace permanente con los UTM del canal, `{shortlink}` enlace corto sin UTM, `{site_name}` nombre del sitio, `{author}` autor, `{category}` primera categoría, `{categories}` categorías separadas por comas, `{tags_hashtags}` etiquetas como hashtags, `{date}` fecha con el formato del sitio, `{social_message}` texto social con respaldo en extracto y título, `{channel_alias}` alias del canal y `{channel_type}` tipo de canal.
+
+## Panel "Redes" en el editor
+
+En el editor de bloques aparece el panel "Redes" y en el clásico una caja con el mismo nombre:
+
+- Texto social de la nota y la casilla "No publicar en redes".
+- Selección manual de canales; "Volver a las reglas" restablece la selección automática.
+- Vista previa por canal con advertencias (texto largo, sin imagen destacada, enlace provisional).
+- Estado por canal, con "Reintentar", "Reintentar comentario" y "Actualizar en Facebook", que edita el texto y el comentario del post ya publicado en Facebook.
+- Tras la primera publicación el panel queda bloqueado con la nota "Ya se publicó en redes; los cambios aquí no se vuelven a publicar".
+
+Las reglas se evalúan en `wp_after_insert_post`, así que el texto, los términos y los canales elegidos en el mismo clic de publicar se respetan. La publicación nunca ocurre en la petición que guarda la nota: se encola.
 
 ## Estructura del repositorio
 
