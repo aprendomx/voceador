@@ -316,4 +316,24 @@ class SettingsPageTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( SettingsPage::ACTION_SAVE, $html );
 		$this->assertStringContainsString( '_wpnonce', $html );
 	}
+
+	public function test_render_keeps_selected_terms_beyond_the_option_limit(): void {
+		$this->as_admin();
+		// 500 categorías que ordenan antes (por nombre) que las elegidas.
+		for ( $i = 0; $i < 500; $i++ ) {
+			wp_insert_term( sprintf( 'A %03d', $i ), 'category' );
+		}
+		$general = self::factory()->category->create( array( 'name' => 'Zz general' ) );
+		$own     = self::factory()->category->create( array( 'name' => 'Zz canal' ) );
+		$this->settings->update( array( 'rules' => array( 'include' => array( 'category' => array( $general ) ) ) ) );
+		$channel = $this->channel( array( 'rules' => array( 'exclude' => array( 'category' => array( $own ) ) ) ) );
+
+		ob_start();
+		$this->page->render();
+		$html = (string) ob_get_clean();
+
+		$this->assertMatchesRegularExpression( '/<option value="' . $general . '"[^>]*selected/', $html, 'La categoría elegida en general sigue en el selector.' );
+		$this->assertMatchesRegularExpression( '/<option value="' . $own . '"[^>]*selected/', $html, 'La del canal también.' );
+		$this->assertStringContainsString( 'name="channels[' . $channel . '][rules][exclude][category][]"', $html );
+	}
 }

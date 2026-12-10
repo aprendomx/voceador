@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-10T21:01:42+00:00\n"
+"POT-Creation-Date: 2026-12-10T21:17:34+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: voceador\n"
@@ -165,8 +165,8 @@ msgid "Tipo"
 msgstr ""
 
 #: src/Admin/ConnectionsPage.php:339
-#: assets/js/classic-box.js:258
-#: assets/js/editor-panel.js:440
+#: assets/js/classic-box.js:365
+#: assets/js/editor-panel.js:457
 msgid "Estado"
 msgstr ""
 
@@ -396,58 +396,58 @@ msgid "Orden en que se busca el texto de {social_message}: se usa el primero que
 msgstr ""
 
 #. translators: %s: nombre de la taxonomía
-#: src/Admin/SettingsPage.php:596
+#: src/Admin/SettingsPage.php:623
 #, php-format
 msgid "Solo con estos términos: %s"
 msgstr ""
 
 #. translators: %s: nombre de la taxonomía
-#: src/Admin/SettingsPage.php:598
+#: src/Admin/SettingsPage.php:625
 #, php-format
 msgid "Excluir términos: %s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:602
+#: src/Admin/SettingsPage.php:629
 msgid "Activo en las reglas"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:603
+#: src/Admin/SettingsPage.php:630
 msgid "Tipos de contenido"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:604
+#: src/Admin/SettingsPage.php:631
 msgid "Plantilla del caption"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:605
+#: src/Admin/SettingsPage.php:632
 msgid "Plantilla del comentario"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:606
+#: src/Admin/SettingsPage.php:633
 msgid "Publicar el comentario"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:607
+#: src/Admin/SettingsPage.php:634
 msgid "Respaldo del texto social"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:608
+#: src/Admin/SettingsPage.php:635
 msgid "UTM"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:609
+#: src/Admin/SettingsPage.php:636
 msgid "Longitud máxima"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:622
+#: src/Admin/SettingsPage.php:649
 msgid "Texto social del editor"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:623
+#: src/Admin/SettingsPage.php:650
 msgid "Extracto"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:624
+#: src/Admin/SettingsPage.php:651
 msgid "Título"
 msgstr ""
 
@@ -533,7 +533,7 @@ msgid "No se pudo descifrar: la clave de cifrado del sitio cambió. Vuelve a con
 msgstr ""
 
 #: src/EditorIntegration.php:213
-#: assets/js/editor-panel.js:390
+#: assets/js/editor-panel.js:406
 msgid "Redes"
 msgstr ""
 
@@ -543,27 +543,27 @@ msgid "Ya se publicó en redes; los cambios aquí no se vuelven a publicar"
 msgstr ""
 
 #: src/EditorIntegration.php:238
-#: assets/js/editor-panel.js:393
+#: assets/js/editor-panel.js:410
 msgid "Texto social"
 msgstr ""
 
 #: src/EditorIntegration.php:241
-#: assets/js/editor-panel.js:406
+#: assets/js/editor-panel.js:423
 msgid "No publicar en redes"
 msgstr ""
 
 #: src/EditorIntegration.php:244
-#: assets/js/editor-panel.js:414
+#: assets/js/editor-panel.js:431
 msgid "Canales"
 msgstr ""
 
 #: src/EditorIntegration.php:249
-#: assets/js/editor-panel.js:428
+#: assets/js/editor-panel.js:445
 msgid "Selección manual."
 msgstr ""
 
 #: src/EditorIntegration.php:249
-#: assets/js/editor-panel.js:430
+#: assets/js/editor-panel.js:447
 msgid "Volver a las reglas"
 msgstr ""
 
@@ -668,31 +668,35 @@ msgstr ""
 msgid "El proceso se interrumpió durante el comentario."
 msgstr ""
 
-#: src/Rest/PostsController.php:138
+#: src/Rest/PostsController.php:139
 msgid "No existe ese contenido."
 msgstr ""
 
-#: src/Rest/PostsController.php:156
+#: src/Rest/PostsController.php:157
 msgid "No tienes permiso para previsualizar ajustes sin guardar."
 msgstr ""
 
-#: src/Rest/PostsController.php:200
+#: src/Rest/PostsController.php:201
+msgid "La nota tiene marcado \"No publicar en redes\": desmárcalo y guarda antes de reintentar."
+msgstr ""
+
+#: src/Rest/PostsController.php:204
 msgid "Esta publicación no se puede reintentar."
 msgstr ""
 
-#: src/Rest/PostsController.php:224
+#: src/Rest/PostsController.php:228
 msgid "El comentario de esta publicación no se puede reintentar."
 msgstr ""
 
-#: src/Rest/PostsController.php:248
+#: src/Rest/PostsController.php:252
 msgid "Aún no se ha publicado en este canal."
 msgstr ""
 
-#: src/Rest/PostsController.php:251
+#: src/Rest/PostsController.php:255
 msgid "Este canal no permite corregir lo ya publicado."
 msgstr ""
 
-#: src/Rest/PostsController.php:268
+#: src/Rest/PostsController.php:272
 msgid "No hay publicación para ese canal."
 msgstr ""
 
@@ -778,157 +782,167 @@ msgstr ""
 msgid "Token válido."
 msgstr ""
 
-#: assets/js/classic-box.js:58
-#: assets/js/editor-panel.js:66
+#: assets/js/classic-box.js:35
+#: assets/js/editor-panel.js:45
+msgid "La nota ya está publicada; los cambios aquí no publican en redes"
+msgstr ""
+
+#: assets/js/classic-box.js:36
+#: assets/js/editor-panel.js:46
+msgid "Guarda la nota primero"
+msgstr ""
+
+#: assets/js/classic-box.js:61
+#: assets/js/editor-panel.js:68
 msgid "No se pudo conectar con el servidor."
 msgstr ""
 
-#: assets/js/classic-box.js:63
-#: assets/js/editor-panel.js:71
+#: assets/js/classic-box.js:66
+#: assets/js/editor-panel.js:73
 msgid "Pendiente"
 msgstr ""
 
-#: assets/js/classic-box.js:64
-#: assets/js/editor-panel.js:72
+#: assets/js/classic-box.js:67
+#: assets/js/editor-panel.js:74
 msgid "Publicando…"
 msgstr ""
 
-#: assets/js/classic-box.js:65
-#: assets/js/editor-panel.js:73
+#: assets/js/classic-box.js:68
+#: assets/js/editor-panel.js:75
 msgid "En espera por el límite de Facebook"
 msgstr ""
 
-#: assets/js/classic-box.js:66
-#: assets/js/editor-panel.js:74
+#: assets/js/classic-box.js:69
+#: assets/js/editor-panel.js:76
 msgid "Publicado"
 msgstr ""
 
-#: assets/js/classic-box.js:67
-#: assets/js/editor-panel.js:75
+#: assets/js/classic-box.js:70
+#: assets/js/editor-panel.js:77
 msgid "Falló"
 msgstr ""
 
-#: assets/js/classic-box.js:68
-#: assets/js/editor-panel.js:76
+#: assets/js/classic-box.js:71
+#: assets/js/editor-panel.js:78
 msgid "Omitido"
 msgstr ""
 
-#: assets/js/classic-box.js:75
-#: assets/js/editor-panel.js:83
+#: assets/js/classic-box.js:78
+#: assets/js/editor-panel.js:85
 msgid "Comentario pendiente"
 msgstr ""
 
-#: assets/js/classic-box.js:76
-#: assets/js/editor-panel.js:84
+#: assets/js/classic-box.js:79
+#: assets/js/editor-panel.js:86
 msgid "Publicando comentario…"
 msgstr ""
 
-#: assets/js/classic-box.js:77
-#: assets/js/editor-panel.js:85
+#: assets/js/classic-box.js:80
+#: assets/js/editor-panel.js:87
 msgid "Comentario publicado"
 msgstr ""
 
-#: assets/js/classic-box.js:78
-#: assets/js/editor-panel.js:86
+#: assets/js/classic-box.js:81
+#: assets/js/editor-panel.js:88
 msgid "Comentario fallido"
 msgstr ""
 
-#: assets/js/classic-box.js:79
-#: assets/js/editor-panel.js:87
+#: assets/js/classic-box.js:82
+#: assets/js/editor-panel.js:89
 msgid "Comentario omitido"
 msgstr ""
 
 #. translators: %s: mensaje de error.
-#: assets/js/classic-box.js:178
-#: assets/js/editor-panel.js:434
+#: assets/js/classic-box.js:260
+#: assets/js/editor-panel.js:451
 #, js-format
 msgid "No se pudo cargar la vista previa: %s"
 msgstr ""
 
 #. translators: %s: nombre del canal.
-#: assets/js/classic-box.js:188
-#: assets/js/editor-panel.js:142
+#: assets/js/classic-box.js:270
+#: assets/js/editor-panel.js:146
 #, js-format
 msgid "Vista previa en %s"
 msgstr ""
 
-#: assets/js/classic-box.js:191
-#: assets/js/editor-panel.js:148
+#: assets/js/classic-box.js:273
+#: assets/js/editor-panel.js:152
 #: assets/js/settings.js:190
 msgid "Comentario"
 msgstr ""
 
 #. translators: 1: nombre del canal, 2: máximo de caracteres.
-#: assets/js/classic-box.js:198
-#: assets/js/editor-panel.js:403
+#: assets/js/classic-box.js:280
+#: assets/js/editor-panel.js:420
 #, js-format
 msgid "Supera el máximo de %2$d caracteres de %1$s."
 msgstr ""
 
 #. translators: %s: mensaje de error.
-#: assets/js/classic-box.js:260
-#: assets/js/editor-panel.js:441
+#: assets/js/classic-box.js:367
+#: assets/js/editor-panel.js:458
 #, js-format
 msgid "No se pudo consultar el estado: %s"
 msgstr ""
 
 #. translators: %d: id del canal.
-#: assets/js/classic-box.js:268
-#: assets/js/editor-panel.js:167
+#: assets/js/classic-box.js:375
+#: assets/js/editor-panel.js:174
 #, js-format
 msgid "Canal %d"
 msgstr ""
 
-#: assets/js/classic-box.js:273
-#: assets/js/editor-panel.js:171
+#: assets/js/classic-box.js:380
+#: assets/js/editor-panel.js:178
 msgid "Ver en Facebook"
 msgstr ""
 
 #. translators: %s: fecha (UTC).
-#: assets/js/classic-box.js:287
-#: assets/js/editor-panel.js:175
+#: assets/js/classic-box.js:394
+#: assets/js/editor-panel.js:182
 #, js-format
 msgid "Última actualización en Facebook: %s (UTC)"
 msgstr ""
 
-#: assets/js/classic-box.js:291
-#: assets/js/editor-panel.js:180
+#: assets/js/classic-box.js:399
+#: assets/js/editor-panel.js:187
 msgid "Reintentar"
 msgstr ""
 
-#: assets/js/classic-box.js:292
-#: assets/js/editor-panel.js:181
+#: assets/js/classic-box.js:400
+#: assets/js/editor-panel.js:188
 msgid "Reintentar comentario"
 msgstr ""
 
-#: assets/js/classic-box.js:293
-#: assets/js/editor-panel.js:182
+#: assets/js/classic-box.js:401
+#: assets/js/editor-panel.js:189
 msgid "Actualizar en Facebook"
 msgstr ""
 
 #. translators: %s: nombre del canal.
-#: assets/js/classic-box.js:343
-#: assets/js/editor-panel.js:339
+#: assets/js/classic-box.js:458
+#: assets/js/editor-panel.js:353
 #, js-format
 msgid "¿Actualizar en Facebook el texto publicado en %s con los valores actuales de la nota?"
 msgstr ""
 
-#: assets/js/classic-box.js:347
-#: assets/js/editor-panel.js:343
+#: assets/js/classic-box.js:462
+#: assets/js/editor-panel.js:357
 msgid "Comentario:"
 msgstr ""
 
-#: assets/js/editor-panel.js:275
+#: assets/js/editor-panel.js:283
 msgid "Respuesta inesperada del servidor."
 msgstr ""
 
 #. translators: %d: número de caracteres.
-#: assets/js/editor-panel.js:398
+#: assets/js/editor-panel.js:415
 #, js-format
 msgid "%d caracteres"
 msgstr ""
 
-#: assets/js/editor-panel.js:416
+#: assets/js/editor-panel.js:433
 #: assets/js/settings.js:174
 msgid "No hay canales activos."
 msgstr ""

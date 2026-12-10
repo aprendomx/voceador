@@ -41,7 +41,7 @@ final class Settings {
 				'enabled'    => true,
 				'post_types' => array( 'post' ),
 				'include'    => array(),
-				'exclude'    => array(),
+				'exclude'    => array(), // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- Clave de ajustes de Voceador (términos cuyas notas no se publican), no un argumento de WP_Query ni de get_terms().
 			),
 			'templates'     => array(
 				'caption'         => "{title}\n\n{social_message}",

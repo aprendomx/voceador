@@ -202,7 +202,7 @@ final class SettingsPage implements Registrable {
 			'rules'     => array(
 				'post_types' => $this->sanitize_post_types( self::dig( $input, 'rules.post_types' ) ),
 				'include'    => $this->sanitize_term_map( self::dig( $input, 'rules.include' ) ),
-				'exclude'    => $this->sanitize_term_map( self::dig( $input, 'rules.exclude' ) ),
+				'exclude'    => $this->sanitize_term_map( self::dig( $input, 'rules.exclude' ) ), // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- Clave de ajustes de Voceador (términos cuyas notas no se publican), no un argumento de WP_Query ni de get_terms().
 			),
 			'templates' => array(),
 			'execution' => array(
@@ -270,7 +270,7 @@ final class SettingsPage implements Registrable {
 				array(
 					'rules' => array(
 						'include' => array(),
-						'exclude' => array(),
+						'exclude' => array(), // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- Clave de ajustes de Voceador (términos cuyas notas no se publican), no un argumento de WP_Query ni de get_terms().
 					),
 				)
 			);
@@ -480,7 +480,7 @@ final class SettingsPage implements Registrable {
 
 			case 'terms':
 				$current = array_map( 'intval', (array) $value );
-				$terms   = $this->terms_of( (string) end( $keys ) );
+				$terms   = $this->term_options( (string) end( $keys ), $current );
 				echo '<select multiple size="5" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '[]">';
 				foreach ( $terms as $term ) {
 					echo '<option value="' . esc_attr( (string) $term->term_id ) . '"' . selected( in_array( (int) $term->term_id, $current, true ), true, false ) . '>' . esc_html( $term->name ) . '</option>';
@@ -551,6 +551,33 @@ final class SettingsPage implements Registrable {
 		}
 
 		return $this->terms[ $taxonomy ];
+	}
+
+	/**
+	 * Opciones de un selector de términos: las de {@see terms_of()} más las elegidas que no
+	 * estén entre ellas. Si faltara una, guardar el formulario la borraría sin aviso.
+	 *
+	 * @param string $taxonomy Taxonomía.
+	 * @param int[]  $selected Ids elegidos.
+	 * @return \WP_Term[]
+	 */
+	private function term_options( string $taxonomy, array $selected ): array {
+		$terms   = $this->terms_of( $taxonomy );
+		$listed  = array_map( static fn( \WP_Term $term ): int => (int) $term->term_id, $terms );
+		$missing = array_values( array_diff( array_filter( $selected ), $listed ) );
+		if ( array() === $missing ) {
+			return $terms;
+		}
+
+		$extra = get_terms(
+			array(
+				'taxonomy'   => $taxonomy,
+				'hide_empty' => false,
+				'include'    => $missing,
+			)
+		);
+
+		return is_array( $extra ) ? array_merge( $terms, $extra ) : $terms;
 	}
 
 	/**
