@@ -236,18 +236,18 @@ final class JobRepository {
 	/**
 	 * Registra el comentario publicado.
 	 *
+	 * Borra el error anterior del comentario (el que lleva el prefijo "Comentario: "),
+	 * pero conserva el de la publicación principal, que comparte columna.
+	 *
 	 * @param int    $id                Id.
 	 * @param string $remote_comment_id Id remoto del comentario.
 	 * @return bool true salvo error de consulta.
 	 */
 	public function mark_comment_done( int $id, string $remote_comment_id ): bool {
-		return $this->set(
-			$id,
-			array(
-				'comment_status'    => 'done',
-				'remote_comment_id' => $remote_comment_id,
-			)
-		);
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- El nombre de tabla viene de Schema::table(), no de entrada de usuario.
+		$result = $this->wpdb->query( $this->wpdb->prepare( "UPDATE {$this->table()} SET comment_status = 'done', remote_comment_id = %s, error_message = IF( error_message LIKE %s, NULL, error_message ), updated_at = %s WHERE id = %d", $remote_comment_id, $this->wpdb->esc_like( 'Comentario: ' ) . '%', current_time( 'mysql', true ), $id ) );
+
+		return false !== $result;
 	}
 
 	/**

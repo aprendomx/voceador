@@ -89,6 +89,15 @@ class JobRepositoryTest extends WP_UnitTestCase {
 		$job = $this->repo->find( $id );
 		$this->assertSame( 'done', $job->comment_status );
 		$this->assertSame( '1001_2002_3003', $job->remote_comment_id );
+		$this->assertNull( $job->error_message, 'El comentario publicado borra su error anterior.' );
+	}
+
+	public function test_comment_done_keeps_main_error(): void {
+		$id = $this->repo->create_if_absent( 31, 1 );
+		$this->repo->mark_failed( $id, 'auth', 'Token expirado' );
+
+		$this->assertTrue( $this->repo->mark_comment_done( $id, 'c9' ) );
+		$this->assertSame( 'Token expirado', $this->repo->find( $id )->error_message, 'No borra el error de la publicación principal.' );
 	}
 
 	public function test_published_without_comment(): void {
