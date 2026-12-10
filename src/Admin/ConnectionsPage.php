@@ -254,7 +254,7 @@ final class ConnectionsPage implements Registrable {
 			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Meta exige que la URI de redirección use HTTPS. Revisa la constante FORCE_SSL_ADMIN o si tu proxy inverso está enviando la cabecera X-Forwarded-Proto.', 'voceador' ) . '</p></div>';
 		}
 
-		echo '<p>' . esc_html__( 'Registra esta URI de redirección en tu app (Facebook Login → Settings → Valid OAuth Redirect URIs):', 'voceador' ) . '</p>';
+		echo '<p>' . esc_html__( 'Registra esta URI de redirección en tu app de Meta, en "URI de redireccionamiento de OAuth válidos" (Inicio de sesión con Facebook → Configuración, o Inicio de sesión con Facebook para empresas → Configurar en las apps de tipo Empresa):', 'voceador' ) . '</p>';
 		echo '<p><input type="text" class="large-text code" readonly value="' . esc_attr( $this->oauth->redirect_uri() ) . '" onfocus="this.select()" />';
 		// navigator.clipboard no existe en un contexto no seguro (HTTP sin TLS); el try/catch
 		// evita un error de JS silencioso y avisa al administrador de que copie a mano.
@@ -281,7 +281,8 @@ final class ConnectionsPage implements Registrable {
 
 		echo '<tr><th scope="row">' . esc_html__( 'Business Manager', 'voceador' ) . '</th>';
 		echo '<td><label><input type="checkbox" name="business_management" value="1" ' . checked( $this->app->business_management(), true, false ) . ' /> ';
-		echo esc_html__( 'Mis Páginas están en un Business Manager', 'voceador' ) . '</label></td></tr>';
+		echo esc_html__( 'Mis Páginas están en un Business Manager', 'voceador' ) . '</label>';
+		echo '<p class="description">' . esc_html__( 'Márcala si administras alguna Página desde un portafolio comercial: Facebook solo la incluye en la lista si se pide el permiso business_management.', 'voceador' ) . '</p></td></tr>';
 
 		echo '</tbody></table>';
 		submit_button( __( 'Guardar credenciales', 'voceador' ) );
@@ -327,6 +328,7 @@ final class ConnectionsPage implements Registrable {
 		}
 
 		echo '</tbody></table>';
+		echo '<p class="description">' . esc_html__( '¿Falta una Página? Facebook solo entrega las que autorizaste en su ventana. Si la administras desde un portafolio comercial, marca "Mis Páginas están en un Business Manager", guarda y vuelve a conectar.', 'voceador' ) . '</p>';
 		submit_button( __( 'Conectar las Páginas marcadas', 'voceador' ) );
 		echo '</form>';
 	}

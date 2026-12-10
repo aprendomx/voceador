@@ -13,6 +13,16 @@
 
 PHP 8.1+, WordPress 6.5+ (single site o Multisite).
 
+## Configurar la app de Meta
+
+Cada sitio usa su propia app de Meta. En modo desarrollo no hace falta la revisión de Meta mientras quien conecta tenga un rol en la app y administre las Páginas.
+
+1. Crea la app en Meta for Developers con el caso de uso **"Administrar todos los aspectos de tu página"**. Funciona tanto con las apps de tipo Empresa (Inicio de sesión con Facebook para empresas) como con el Login clásico.
+2. En ese caso de uso, deja en "Listo para la prueba" `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `pages_manage_engagement` y **`pages_read_user_content`**. Voceador no pide este último, pero Meta lo añade como dependencia de `pages_manage_engagement` y, si falta, la ventana de login falla con "Invalid Scopes: pages_read_user_content". Si administras Páginas desde un portafolio comercial, añade también `business_management`.
+3. Registra la URI de redirección **exacta** que muestra Voceador → Conexiones en "URI de redireccionamiento de OAuth válidos": en Inicio de sesión con Facebook → Configuración o, en las apps de tipo Empresa, Inicio de sesión con Facebook para empresas → Configurar.
+4. Pega el App ID y el App Secret en Voceador → Conexiones. Si alguna Página está en un portafolio comercial, marca "Mis Páginas están en un Business Manager": sin `business_management`, Facebook no la incluye en `me/accounts` y no aparece en la lista.
+5. Pulsa "Conectar con Facebook", autoriza las Páginas en la ventana de Meta y marca en Voceador las que quieres conectar.
+
 ## Estructura del repositorio
 
 La raíz del repositorio es la carpeta del plugin. `readme.txt` sigue el formato de WordPress.org y `.distignore` define qué queda fuera del ZIP distribuible.
