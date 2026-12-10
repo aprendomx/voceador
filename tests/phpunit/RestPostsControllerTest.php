@@ -177,12 +177,17 @@ class RestPostsControllerTest extends WP_UnitTestCase {
 		$empty = $this->request( 'GET', $route )->get_data();
 		$this->assertSame(
 			array(
-				'locked'  => false,
-				'jobs'    => array(),
-				'pending' => false,
+				'locked'    => false,
+				'jobs'      => array(),
+				'pending'   => false,
+				'published' => true,
+				'skip'      => false,
 			),
 			$empty
 		);
+
+		$draft = self::factory()->post->create( array( 'post_status' => 'draft' ) );
+		$this->assertFalse( $this->request( 'GET', '/posts/' . $draft . '/status' )->get_data()['published'] );
 
 		$this->published_job( null, true );
 		update_post_meta( $this->post_id, Trigger::META_FIRST_PUBLISHED, '2026-12-10 10:00:00' );
@@ -220,6 +225,24 @@ class RestPostsControllerTest extends WP_UnitTestCase {
 		$this->assertSame( 'manual', $job->source );
 		$this->assertNotFalse( wp_next_scheduled( Queue::HOOK_RUN, array( $job_id ) ) );
 		$this->assertTrue( $response->get_data()['pending'] );
+	}
+
+	public function test_retry_is_hidden_and_rejected_while_skip_is_set(): void {
+		$job_id = (int) $this->jobs->create_if_absent( $this->post_id, $this->channel_id, 'auto' );
+		$this->jobs->mark_skipped( $job_id, 'skip' );
+		update_post_meta( $this->post_id, Rules::META_SKIP, true );
+
+		$status = $this->request( 'GET', '/posts/' . $this->post_id . '/status' )->get_data();
+		$this->assertTrue( $status['skip'] );
+		$this->assertFalse( $status['jobs'][0]['can_retry'], '"No publicar" sigue marcado: no se ofrece reintentar.' );
+
+		$response = $this->request( 'POST', '/posts/' . $this->post_id . '/channels/' . $this->channel_id . '/retry' );
+		$this->assertSame( 409, $response->get_status() );
+		$this->assertSame( 'skipped', $this->jobs->find( $job_id )->status );
+		$this->assertFalse( wp_next_scheduled( Queue::HOOK_RUN, array( $job_id ) ) );
+
+		delete_post_meta( $this->post_id, Rules::META_SKIP );
+		$this->assertTrue( $this->request( 'GET', '/posts/' . $this->post_id . '/status' )->get_data()['jobs'][0]['can_retry'] );
 	}
 
 	public function test_retry_rejects_non_retryable_and_missing_job(): void {

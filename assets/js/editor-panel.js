@@ -42,6 +42,8 @@
 	const DEBOUNCE = config.debounce || 800;
 
 	const LOCKED_NOTE = __( 'Ya se publicó en redes; los cambios aquí no se vuelven a publicar', 'voceador' );
+	const PUBLISHED_NOTE = __( 'La nota ya está publicada; los cambios aquí no publican en redes', 'voceador' );
+	const SAVE_FIRST = __( 'Guarda la nota primero', 'voceador' );
 
 	/**
 	 * Longitud en caracteres (puntos de código), como mb_strlen.
@@ -119,6 +121,8 @@
 				// Cadena para que useSelect compare por valor.
 				termsKey: JSON.stringify( terms ),
 				isSaving: editor.isSavingPost() && ! editor.isAutosavingPost(),
+				// "Actualizar en Facebook" usa lo guardado: con cambios sin guardar se desactiva.
+				isDirty: editor.isEditedPostDirty(),
 			};
 		}, [] );
 	}
@@ -156,7 +160,10 @@
 	function JobStatus( props ) {
 		const job = props.job;
 		const busy = props.busy;
+		const dirty = props.dirty;
 		const comment = commentLabel( job.comment_status );
+		// Con "No publicar" marcado (guardado o no), un reintento publicaría como manual.
+		const canRetry = job.can_retry && ! props.skip;
 
 		return el(
 			'div',
@@ -177,10 +184,11 @@
 			el(
 				'div',
 				{ className: 'voceador-panel__actions' },
-				job.can_retry ? el( C.Button, { variant: 'secondary', isBusy: busy, disabled: busy, onClick: () => props.onAction( job, 'retry' ) }, __( 'Reintentar', 'voceador' ) ) : null,
+				canRetry ? el( C.Button, { variant: 'secondary', isBusy: busy, disabled: busy, onClick: () => props.onAction( job, 'retry' ) }, __( 'Reintentar', 'voceador' ) ) : null,
 				job.can_retry_comment ? el( C.Button, { variant: 'secondary', isBusy: busy, disabled: busy, onClick: () => props.onAction( job, 'retry-comment' ) }, __( 'Reintentar comentario', 'voceador' ) ) : null,
-				job.can_update ? el( C.Button, { variant: 'secondary', isBusy: busy, disabled: busy, onClick: () => props.onAction( job, 'update' ) }, __( 'Actualizar en Facebook', 'voceador' ) ) : null
-			)
+				job.can_update ? el( C.Button, { variant: 'secondary', isBusy: busy, disabled: busy || dirty, onClick: () => props.onAction( job, 'update' ) }, __( 'Actualizar en Facebook', 'voceador' ) ) : null
+			),
+			job.can_update && dirty ? el( 'p', { className: 'voceador-panel__hint' }, SAVE_FIRST ) : null
 		);
 	}
 
@@ -334,6 +342,12 @@
 		const previewFor = ( cid ) => ( preview || [] ).find( ( ch ) => ch.channel_id === cid );
 
 		const onAction = ( job, action ) => {
+			if ( 'update' === action && values.isDirty ) {
+				return;
+			}
+			if ( 'retry' === action && ( skip || ( status && status.skip ) ) ) {
+				return;
+			}
 			if ( 'update' === action ) {
 				const ch = previewFor( job.channel_id );
 				let text = sprintf( /* translators: %s: nombre del canal. */ __( '¿Actualizar en Facebook el texto publicado en %s con los valores actuales de la nota?', 'voceador' ), job.alias );
@@ -384,11 +398,14 @@
 		const count = length( message );
 		const over = channels.filter( ( ch ) => ch.max_length > 0 && count > ch.max_length );
 		const jobs = status && Array.isArray( status.jobs ) ? status.jobs : [];
+		// Publicada sin pasar por redes (antes de Voceador, o con "No publicar"): nada aquí la publica.
+		const publishedOff = !! ( status && status.published && ! locked && ! jobs.length );
 
 		return el(
 			Panel,
 			{ name: 'voceador-redes', title: __( 'Redes', 'voceador' ), className: 'voceador-panel' },
 			locked ? el( C.Notice, { status: 'info', isDismissible: false, className: 'voceador-panel__locked' }, LOCKED_NOTE ) : null,
+			publishedOff ? el( C.Notice, { status: 'info', isDismissible: false, className: 'voceador-panel__locked' }, PUBLISHED_NOTE ) : null,
 			el( C.TextareaControl, {
 				label: __( 'Texto social', 'voceador' ),
 				value: message,
@@ -440,7 +457,7 @@
 					el( 'p', { className: 'voceador-panel__preview-title' }, __( 'Estado', 'voceador' ) ),
 					statusError ? el( C.Notice, { status: 'error', isDismissible: false }, sprintf( /* translators: %s: mensaje de error. */ __( 'No se pudo consultar el estado: %s', 'voceador' ), statusError ) ) : null,
 					actionError ? el( C.Notice, { status: 'error', isDismissible: false }, actionError ) : null,
-					jobs.map( ( job ) => el( JobStatus, { key: 'job-' + job.channel_id, job: job, busy: busy === job.channel_id, onAction: onAction } ) )
+					jobs.map( ( job ) => el( JobStatus, { key: 'job-' + job.channel_id, job: job, busy: busy === job.channel_id, dirty: !! values.isDirty, skip: skip || !! ( status && status.skip ), onAction: onAction } ) )
 				)
 				: null
 		);

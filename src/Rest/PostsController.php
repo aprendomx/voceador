@@ -17,6 +17,7 @@ use Voceador\Preview;
 use Voceador\Publisher;
 use Voceador\Queue;
 use Voceador\Registrable;
+use Voceador\Rules;
 
 /**
  * Rutas `voceador/v1/posts/<id>/…`. Nada publica dentro de la petición: los
@@ -196,6 +197,9 @@ final class PostsController implements Registrable {
 			return $job;
 		}
 
+		if ( self::is_skipped( $job->post_id ) ) {
+			return new \WP_Error( 'voceador_skip_set', __( 'La nota tiene marcado "No publicar en redes": desmárcalo y guarda antes de reintentar.', 'voceador' ), array( 'status' => 409 ) );
+		}
 		if ( ! self::can_retry( $job ) ) {
 			return new \WP_Error( 'voceador_not_retryable', __( 'Esta publicación no se puede reintentar.', 'voceador' ), array( 'status' => 409 ) );
 		}
@@ -272,11 +276,12 @@ final class PostsController implements Registrable {
 	 * Estado de los trabajos de un post.
 	 *
 	 * @param int $post_id Post.
-	 * @return array{locked:bool, jobs:list<array<string,mixed>>, pending:bool}
+	 * @return array{locked:bool, jobs:list<array<string,mixed>>, pending:bool, published:bool, skip:bool}
 	 */
 	private function status_for( int $post_id ): array {
 		$rows    = array();
 		$pending = false;
+		$skip    = self::is_skipped( $post_id );
 
 		foreach ( $this->jobs->find_for_post( $post_id ) as $job ) {
 			$channel = $this->channels->find( $job->channel_id );
@@ -294,17 +299,30 @@ final class PostsController implements Registrable {
 				'error_message'     => $job->error_message,
 				'published_at'      => $job->published_at,
 				'remote_edited_at'  => $job->remote_edited_at,
-				'can_retry'         => self::can_retry( $job ),
+				// Con "No publicar" guardado, un reintento publicaría como manual: no se ofrece.
+				'can_retry'         => ! $skip && self::can_retry( $job ),
 				'can_retry_comment' => self::can_retry_comment( $job ),
 				'can_update'        => $this->can_update( $job ),
 			);
 		}//end foreach
 
 		return array(
-			'locked'  => $this->editor->is_locked( $post_id ),
-			'jobs'    => $rows,
-			'pending' => $pending,
+			'locked'    => $this->editor->is_locked( $post_id ),
+			'jobs'      => $rows,
+			'pending'   => $pending,
+			'published' => 'publish' === get_post_status( $post_id ),
+			'skip'      => $skip,
 		);
+	}
+
+	/**
+	 * Indica si el post tiene guardado "No publicar en redes".
+	 *
+	 * @param int $post_id Post.
+	 * @return bool
+	 */
+	private static function is_skipped( int $post_id ): bool {
+		return (bool) get_post_meta( $post_id, Rules::META_SKIP, true );
 	}
 
 	/**

@@ -32,6 +32,9 @@
 	const previewBox = doc.getElementById( 'voceador-classic-preview' );
 	const statusBox = doc.getElementById( 'voceador-classic-status' );
 
+	const PUBLISHED_NOTE = __( 'La nota ya está publicada; los cambios aquí no publican en redes', 'voceador' );
+	const SAVE_FIRST = __( 'Guarda la nota primero', 'voceador' );
+
 	/**
 	 * Crea un elemento con clase y texto.
 	 *
@@ -82,14 +85,24 @@
 	}
 
 	/**
-	 * Contenido del editor clásico: TinyMCE activo si está en modo visual, si no el textarea.
+	 * Contenido del editor clásico como se guardará: TinyMCE activo si está en modo visual, si no
+	 * el textarea.
+	 *
+	 * TinyMCE devuelve `<p>a.</p><p>b</p>` sin saltos; al guardar, WordPress le aplica removep()
+	 * (párrafos separados por líneas en blanco). Sin ese paso, el extracto automático juntaría
+	 * los párrafos ("a.b") y la vista previa no coincidiría con lo publicado.
 	 *
 	 * @return {string} Contenido.
 	 */
 	function readContent() {
 		const mce = window.tinymce && window.tinymce.get ? window.tinymce.get( 'content' ) : null;
 		if ( mce && ! mce.isHidden() ) {
-			return mce.getContent();
+			const html = mce.getContent();
+			const autop = typeof mce.getParam !== 'function' || false !== mce.getParam( 'wpautop', true );
+			if ( autop && wp.editor && typeof wp.editor.removep === 'function' ) {
+				return wp.editor.removep( html );
+			}
+			return html;
 		}
 		const area = doc.getElementById( 'content' );
 		return area ? area.value : '';
@@ -151,6 +164,75 @@
 			.filter( ( id ) => id > 0 );
 	}
 
+	/* ---------- Cambios sin guardar ---------- */
+
+	const contentArea = doc.getElementById( 'content' );
+	const initialCore = {
+		title: readValue( 'title' ),
+		excerpt: readValue( 'excerpt' ),
+		content: contentArea ? contentArea.value : '',
+	};
+
+	/**
+	 * Valores de la meta box y de las taxonomías que se guardan con la nota.
+	 *
+	 * @return {string} Huella comparable.
+	 */
+	function metaSnapshot() {
+		const skipBox = doc.getElementById( 'voceador_skip' );
+		return JSON.stringify( {
+			message: readValue( 'voceador_message' ),
+			skip: !! ( skipBox && skipBox.checked ),
+			terms: readTerms(),
+			tags: Array.from( doc.querySelectorAll( 'textarea.the-tags' ) ).map( ( area ) => area.value ),
+		} );
+	}
+	const initialMeta = metaSnapshot();
+
+	/**
+	 * Título, extracto o contenido cambiados desde que se cargó la página (el editor clásico
+	 * recarga al guardar). Usa la comparación de autosave de WordPress si está disponible.
+	 *
+	 * @return {boolean} Hay cambios.
+	 */
+	function coreChanged() {
+		if ( 'loading' === doc.readyState ) {
+			// Nada ha cambiado aún, y autosave todavía no tiene su referencia inicial.
+			return false;
+		}
+		try {
+			if ( wp.autosave && wp.autosave.server && typeof wp.autosave.server.postChanged === 'function' ) {
+				return !! wp.autosave.server.postChanged();
+			}
+		} catch ( e ) {
+			// Sigue con la comparación propia.
+		}
+		const mce = window.tinymce && window.tinymce.get ? window.tinymce.get( 'content' ) : null;
+		return readValue( 'title' ) !== initialCore.title ||
+			readValue( 'excerpt' ) !== initialCore.excerpt ||
+			!! ( mce && mce.isDirty() ) ||
+			( contentArea ? contentArea.value : '' ) !== initialCore.content;
+	}
+
+	/**
+	 * Hay cambios sin guardar: "Actualizar en Facebook" usaría lo guardado, no lo que se ve.
+	 *
+	 * @return {boolean} Hay cambios.
+	 */
+	function isDirty() {
+		return touched || metaSnapshot() !== initialMeta || coreChanged();
+	}
+
+	/**
+	 * "No publicar en redes" marcado en la casilla o guardado.
+	 *
+	 * @return {boolean} Marcado.
+	 */
+	function skipSet() {
+		const skipBox = doc.getElementById( 'voceador_skip' );
+		return !! ( skipBox && skipBox.checked ) || !! ( lastStatus && lastStatus.skip );
+	}
+
 	function readForm() {
 		const skip = doc.getElementById( 'voceador_skip' );
 		return {
@@ -202,6 +284,7 @@
 	}
 
 	function requestPreview() {
+		refreshStatusUi();
 		const data = readForm();
 		const key = JSON.stringify( data );
 		if ( key === lastSent ) {
@@ -247,13 +330,37 @@
 	let statusError = '';
 	let actionError = '';
 	let busy = 0;
+	let lastUiKey = '';
+
+	// Aviso de nota publicada sin pasar por redes, arriba de la meta box.
+	const publishedNote = node( 'p', 'voceador-panel__locked', PUBLISHED_NOTE );
+	publishedNote.hidden = true;
+	root.insertBefore( publishedNote, root.firstChild );
+
+	function uiKey( dirty ) {
+		return ( dirty ? '1' : '0' ) + ( skipSet() ? '1' : '0' );
+	}
+
+	/**
+	 * Vuelve a pintar el estado si cambian los cambios sin guardar o "No publicar".
+	 */
+	function refreshStatusUi() {
+		if ( uiKey( isDirty() ) !== lastUiKey ) {
+			renderStatus();
+		}
+	}
 
 	function renderStatus() {
 		statusBox.textContent = '';
+		const dirty = isDirty();
+		lastUiKey = uiKey( dirty );
 		const jobs = lastStatus && Array.isArray( lastStatus.jobs ) ? lastStatus.jobs : [];
+		// Publicada sin pasar por redes (antes de Voceador, o con "No publicar"): nada aquí la publica.
+		publishedNote.hidden = ! ( lastStatus && lastStatus.published && ! lastStatus.locked && ! jobs.length );
 		if ( ! jobs.length && ! statusError && ! actionError ) {
 			return;
 		}
+		const skip = skipSet();
 		const wrap = node( 'div', 'voceador-panel__status' );
 		wrap.appendChild( node( 'p', 'voceador-panel__preview-title', __( 'Estado', 'voceador' ) ) );
 		if ( statusError ) {
@@ -288,7 +395,8 @@
 			}
 			const actions = node( 'p', 'voceador-panel__actions' );
 			[
-				[ job.can_retry, 'retry', __( 'Reintentar', 'voceador' ) ],
+				// Con "No publicar" marcado, un reintento publicaría como manual: no se ofrece.
+				[ job.can_retry && ! skip, 'retry', __( 'Reintentar', 'voceador' ) ],
 				[ job.can_retry_comment, 'retry-comment', __( 'Reintentar comentario', 'voceador' ) ],
 				[ job.can_update, 'update', __( 'Actualizar en Facebook', 'voceador' ) ],
 			].forEach( ( def ) => {
@@ -297,12 +405,15 @@
 				}
 				const button = node( 'button', 'button', def[ 2 ] );
 				button.type = 'button';
-				button.disabled = busy === job.channel_id;
+				button.disabled = busy === job.channel_id || ( 'update' === def[ 1 ] && dirty );
 				button.addEventListener( 'click', () => runAction( job, def[ 1 ] ) );
 				actions.appendChild( button );
 				actions.appendChild( doc.createTextNode( ' ' ) );
 			} );
 			box.appendChild( actions );
+			if ( job.can_update && dirty ) {
+				box.appendChild( node( 'p', 'voceador-panel__hint', SAVE_FIRST ) );
+			}
 			wrap.appendChild( box );
 		} );
 		statusBox.appendChild( wrap );
@@ -338,6 +449,10 @@
 	}
 
 	function runAction( job, action ) {
+		if ( ( 'update' === action && isDirty() ) || ( 'retry' === action && skipSet() ) ) {
+			renderStatus();
+			return;
+		}
 		if ( 'update' === action ) {
 			const ch = ( previewData || [] ).find( ( c ) => c.channel_id === job.channel_id );
 			let text = sprintf( /* translators: %s: nombre del canal. */ __( '¿Actualizar en Facebook el texto publicado en %s con los valores actuales de la nota?', 'voceador' ), job.alias );

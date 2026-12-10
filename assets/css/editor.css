@@ -85,7 +85,8 @@
 }
 
 .voceador-panel__job-comment,
-.voceador-panel__job-edited {
+.voceador-panel__job-edited,
+.voceador-panel__hint {
 	color: #757575;
 	font-size: 12px;
 }
