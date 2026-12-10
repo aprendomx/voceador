@@ -132,6 +132,46 @@ final class Settings {
 	}
 
 	/**
+	 * Quita una ruta de un árbol de ajustes y poda las ramas que quedan vacías.
+	 *
+	 * Sirve para "heredar" en los ajustes propios de un canal: sin la clave, la
+	 * resolución pasa al nivel superior.
+	 *
+	 * @param array  $tree Árbol.
+	 * @param string $path Ruta con puntos ("templates.caption").
+	 * @return array
+	 */
+	public static function without_path( array $tree, string $path ): array {
+		$keys = explode( '.', $path );
+		$key  = array_shift( $keys );
+
+		if ( ! array_key_exists( $key, $tree ) ) {
+			return $tree;
+		}
+
+		if ( array() === $keys ) {
+			unset( $tree[ $key ] );
+			return $tree;
+		}
+
+		if ( ! is_array( $tree[ $key ] ) ) {
+			return $tree;
+		}
+
+		$child = self::without_path( $tree[ $key ], implode( '.', $keys ) );
+		if ( $child === $tree[ $key ] ) {
+			return $tree;
+		}
+		if ( array() === $child ) {
+			unset( $tree[ $key ] );
+		} else {
+			$tree[ $key ] = $child;
+		}
+
+		return $tree;
+	}
+
+	/**
 	 * Guarda ajustes del sitio fusionándolos con los existentes.
 	 *
 	 * @param array $values Árbol parcial.

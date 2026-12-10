@@ -27,6 +27,7 @@ final class Plugin {
 		OAuth\Facebook::class,
 		TokenManager::class,
 		Admin\ConnectionsPage::class,
+		Admin\SettingsPage::class,
 		EditorIntegration::class,
 		Rest\PostsController::class,
 	);
@@ -253,6 +254,10 @@ final class Plugin {
 
 		$this->factories[ Admin\ConnectionsPage::class ] = static function ( Plugin $c ): Admin\ConnectionsPage {
 			return new Admin\ConnectionsPage( $c->get( AppCredentials::class ), $c->get( OAuth\Facebook::class ), $c->get( ChannelRepository::class ), $c->get( TokenManager::class ), $c->get( Channels\ChannelRegistry::class ) );
+		};
+
+		$this->factories[ Admin\SettingsPage::class ] = static function ( Plugin $c ): Admin\SettingsPage {
+			return new Admin\SettingsPage( $c->get( Settings::class ), $c->get( ChannelRepository::class ) );
 		};
 	}
 
