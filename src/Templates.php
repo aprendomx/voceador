@@ -22,23 +22,27 @@ final class Templates {
 	public function __construct( private Settings $settings ) {}
 
 	/**
-	 * Marcadores disponibles y su descripción (se traduce al mostrarla en Ajustes).
+	 * Marcadores disponibles y su descripción traducida.
+	 *
+	 * @return array<string,string>
 	 */
-	public const PLACEHOLDERS = array(
-		'title'          => 'Título del post',
-		'excerpt'        => 'Extracto (o las primeras 40 palabras)',
-		'permalink'      => 'Enlace permanente (con los UTM del canal)',
-		'shortlink'      => 'Enlace corto, sin UTM',
-		'site_name'      => 'Nombre del sitio',
-		'author'         => 'Autor',
-		'category'       => 'Primera categoría',
-		'categories'     => 'Categorías separadas por comas',
-		'tags_hashtags'  => 'Etiquetas como hashtags',
-		'date'           => 'Fecha con el formato del sitio',
-		'social_message' => 'Texto social, con respaldo en extracto y título',
-		'channel_alias'  => 'Alias del canal',
-		'channel_type'   => 'Tipo de canal',
-	);
+	public static function placeholders(): array {
+		return array(
+			'title'          => __( 'Título del post', 'voceador' ),
+			'excerpt'        => __( 'Extracto (o las primeras 40 palabras)', 'voceador' ),
+			'permalink'      => __( 'Enlace permanente (con los UTM del canal)', 'voceador' ),
+			'shortlink'      => __( 'Enlace corto, sin UTM', 'voceador' ),
+			'site_name'      => __( 'Nombre del sitio', 'voceador' ),
+			'author'         => __( 'Autor', 'voceador' ),
+			'category'       => __( 'Primera categoría', 'voceador' ),
+			'categories'     => __( 'Categorías separadas por comas', 'voceador' ),
+			'tags_hashtags'  => __( 'Etiquetas como hashtags', 'voceador' ),
+			'date'           => __( 'Fecha con el formato del sitio', 'voceador' ),
+			'social_message' => __( 'Texto social, con respaldo en extracto y título', 'voceador' ),
+			'channel_alias'  => __( 'Alias del canal', 'voceador' ),
+			'channel_type'   => __( 'Tipo de canal', 'voceador' ),
+		);
+	}
 
 	/**
 	 * Renderiza una plantilla para un post.
@@ -270,11 +274,17 @@ final class Templates {
 			return $url;
 		}
 
-		$query = $this->render_with( $template, $post, array(), $ctx, $channel, false );
-		$args  = array();
-		wp_parse_str( $query, $args );
+		// Se separa la plantilla sin renderizar: así un "&", "=" o "#" dentro de un valor no rompe la consulta.
+		$args = array();
+		foreach ( explode( '&', $template ) as $pair ) {
+			$parts = explode( '=', $pair, 2 );
+			$key   = trim( $parts[0] );
+			$value = $this->render_with( $parts[1] ?? '', $post, array(), $ctx, $channel, false );
+			if ( '' !== $key && '' !== $value ) {
+				$args[ rawurlencode( $key ) ] = rawurlencode( $value );
+			}
+		}
 
-		$args = array_filter( array_map( static fn( $v ) => is_scalar( $v ) ? rawurlencode( (string) $v ) : '', $args ), static fn( $v ) => '' !== $v );
 		if ( ! $args ) {
 			return $url;
 		}

@@ -256,4 +256,25 @@ class TemplatesTest extends WP_UnitTestCase {
 		$this->assertStringEndsWith( '…', $this->templates->caption( $channel, $post ) );
 		$this->assertFalse( $this->templates->was_truncated( $this->channel(), $raw ) );
 	}
+
+	public function test_utm_values_are_encoded_once_even_with_special_characters(): void {
+		$this->set_permalink_structure( '/%postname%/' );
+		$channel = new Channel(
+			array(
+				'id'       => 1,
+				'type'     => 'facebook_page',
+				'alias'    => 'Radio&TV+',
+				'settings' => array( 'templates' => array( 'utm' => 'utm_source=facebook&utm_campaign={channel_alias}' ) ),
+			)
+		);
+		$post    = get_post( $this->post_id );
+		$this->assertSame( get_permalink( $post ) . '?utm_source=facebook&utm_campaign=Radio%26TV%2B', $this->templates->render( '{permalink}', $post, array(), null, $channel ) );
+	}
+
+	public function test_placeholders_lists_translated_descriptions(): void {
+		$list = Templates::placeholders();
+		$this->assertArrayHasKey( 'tags_hashtags', $list );
+		$this->assertArrayHasKey( 'channel_alias', $list );
+		$this->assertSame( 'Autor', $list['author'] );
+	}
 }
