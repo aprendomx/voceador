@@ -61,7 +61,18 @@ final class PostContext {
 			? sanitize_textarea_field( (string) $data[ $key ] )
 			: null;
 
-		$content = isset( $data['content'] ) && is_scalar( $data['content'] ) ? wp_kses_post( (string) $data['content'] ) : null;
+		// Título, extractos, texto social y contenido llegan crudos: Templates::clean() los limpia
+		// igual que a los guardados, y la vista previa coincide con lo publicado. Solo se quitan
+		// bytes que no son UTF-8 válido y caracteres de control. La salida se escapa al mostrarse.
+		$raw = static fn( string $key ): ?string => isset( $data[ $key ] ) && is_scalar( $data[ $key ] )
+			? self::raw_text( (string) $data[ $key ] )
+			: null;
+
+		$content = $raw( 'content' );
+		if ( null !== $content ) {
+			// Como wp_strip_all_tags() al publicar: script y style se van con su texto.
+			$content = (string) preg_replace( '@<(script|style)[^>]*?>.*?</\\1>@si', '', $content );
+		}
 
 		$post_type = $text( 'post_type' );
 		if ( null !== $post_type && ! post_type_exists( $post_type ) ) {
@@ -93,10 +104,10 @@ final class PostContext {
 		}
 
 		return new self(
-			$text( 'title' ),
-			$text( 'excerpt' ),
+			$raw( 'title' ),
+			$raw( 'excerpt' ),
 			$content,
-			$text( 'message' ),
+			$raw( 'message' ),
 			$post_type,
 			$text( 'permalink' ),
 			$date,
@@ -104,6 +115,18 @@ final class PostContext {
 			$channels,
 			$terms
 		);
+	}
+
+	/**
+	 * Texto crudo sin UTF-8 inválido ni caracteres de control (salvo tabulador y saltos de línea).
+	 *
+	 * @param string $text Texto.
+	 * @return string
+	 */
+	private static function raw_text( string $text ): string {
+		$text = wp_check_invalid_utf8( $text, true );
+
+		return (string) preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $text );
 	}
 
 	/**

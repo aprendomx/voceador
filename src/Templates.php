@@ -227,7 +227,7 @@ final class Templates {
 	 */
 	private function vars( \WP_Post $post, PostContext $ctx, ?Channel $channel, bool $utm ): array {
 		$vars = array(
-			'title'          => fn(): string => self::clean( null !== $ctx->title ? $ctx->title : get_the_title( $post ) ),
+			'title'          => fn(): string => self::clean( $this->title( $post, $ctx ) ),
 			'excerpt'        => fn(): string => self::clean( $this->excerpt( $post, $ctx ) ),
 			'permalink'      => fn(): string => $utm && $channel ? $this->with_utm( $this->base_permalink( $post, $ctx ), $post, $ctx, $channel ) : $this->base_permalink( $post, $ctx ),
 			'shortlink'      => fn(): string => (string) wp_get_shortlink( $post->ID ),
@@ -246,6 +246,27 @@ final class Templates {
 		}
 
 		return $vars;
+	}
+
+	/**
+	 * Título tras los filtros de `the_title` (wptexturize, etc.), también el del contexto.
+	 *
+	 * Un título sin guardar pasa por {@see get_the_title()} sobre una copia del post: así
+	 * las comillas, "--" y "..." se transforman igual que al publicar.
+	 *
+	 * @param \WP_Post    $post Post.
+	 * @param PostContext $ctx  Contexto.
+	 * @return string
+	 */
+	private function title( \WP_Post $post, PostContext $ctx ): string {
+		if ( null === $ctx->title ) {
+			return get_the_title( $post );
+		}
+
+		$copy             = clone $post;
+		$copy->post_title = $ctx->title;
+
+		return get_the_title( $copy );
 	}
 
 	/**
@@ -301,17 +322,24 @@ final class Templates {
 	 * @return string[]
 	 */
 	private function term_names( \WP_Post $post, PostContext $ctx, string $taxonomy ): array {
+		// Etiquetas por term_id (el orden en que se crearon los términos); el resto, por nombre.
+		$orderby = 'post_tag' === $taxonomy ? 'term_id' : 'name';
+
 		if ( is_array( $ctx->terms ) && isset( $ctx->terms[ $taxonomy ] ) ) {
-			$terms = array();
-			foreach ( (array) $ctx->terms[ $taxonomy ] as $id ) {
-				$term = get_term( (int) $id, $taxonomy );
-				if ( $term instanceof \WP_Term ) {
-					$terms[] = $term;
-				}
-			}
+			// El editor manda los términos en el orden en que se marcaron: la base de datos los
+			// ordena como al publicar (misma columna y misma intercalación).
+			$ids   = array_values( array_filter( array_map( 'intval', (array) $ctx->terms[ $taxonomy ] ) ) );
+			$found = array() === $ids ? array() : get_terms(
+				array(
+					'taxonomy'   => $taxonomy,
+					'include'    => $ids,
+					'hide_empty' => false,
+					'orderby'    => $orderby,
+				)
+			);
+			$terms = is_array( $found ) ? $found : array();
 		} else {
-			// Las etiquetas conservan el orden en que se asignaron; el resto, el alfabético de WP.
-			$found = wp_get_object_terms( $post->ID, $taxonomy, array( 'orderby' => 'post_tag' === $taxonomy ? 'term_id' : 'name' ) );
+			$found = wp_get_object_terms( $post->ID, $taxonomy, array( 'orderby' => $orderby ) );
 			$terms = is_array( $found ) ? $found : array();
 		}
 
@@ -367,7 +395,7 @@ final class Templates {
 			$value = match ( (string) $source ) {
 				'message' => null !== $ctx->message ? $ctx->message : (string) get_post_meta( $post->ID, EditorIntegration::META_MESSAGE, true ),
 				'excerpt' => $this->excerpt( $post, $ctx ),
-				'title'   => null !== $ctx->title ? $ctx->title : get_the_title( $post ),
+				'title'   => $this->title( $post, $ctx ),
 				default   => '',
 			};
 

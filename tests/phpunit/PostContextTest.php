@@ -23,7 +23,7 @@ class PostContextTest extends WP_UnitTestCase {
 			)
 		);
 
-		$this->assertSame( 'Hola', $ctx->title );
+		$this->assertSame( "  <b>Hola</b>\n", $ctx->title, 'El título llega crudo: lo limpia Templates como al publicar.' );
 		$this->assertSame( '<p>Texto</p>', $ctx->content );
 		$this->assertSame( array( 3 ), $ctx->channels );
 		$this->assertSame( array( 'category' => array( 5 ) ), $ctx->terms );
@@ -40,6 +40,29 @@ class PostContextTest extends WP_UnitTestCase {
 		);
 		$this->assertSame( 'page', $ok->post_type );
 		$this->assertSame( '2026-12-10 08:30:00', $ok->date );
+	}
+
+	public function test_from_array_keeps_raw_text_like_the_saved_post(): void {
+		$ctx = PostContext::from_array(
+			array(
+				'title'   => 'Descuento 50%25 si a < b',
+				'excerpt' => "Línea uno\nlínea <i>dos</i> %41",
+				'message' => 'Mensaje con \\"comillas\\" y a<b',
+				'content' => "<p>Uno</p><script type=\"text/javascript\">alert('x')</script><STYLE>p{color:red}</STYLE>\n\n<p>Dos</p>",
+			)
+		);
+
+		$this->assertSame( 'Descuento 50%25 si a < b', $ctx->title );
+		$this->assertSame( "Línea uno\nlínea <i>dos</i> %41", $ctx->excerpt );
+		$this->assertSame( 'Mensaje con \\"comillas\\" y a<b', $ctx->message, 'REST ya entrega los datos sin barras: una barra del usuario se conserva, como al guardar.' );
+		$this->assertSame( "<p>Uno</p>\n\n<p>Dos</p>", $ctx->content, 'script y style se quitan con su texto, como wp_strip_all_tags().' );
+
+		// UTF-8 inválido no sobrevive; los caracteres de control (salvo saltos y tabuladores) se quitan.
+		$dirty = PostContext::from_array( array( 'title' => "Ho\xC3la\x00\x07 mundo\tya\r\n" ) );
+		$this->assertTrue( mb_check_encoding( $dirty->title, 'UTF-8' ) );
+		$this->assertStringEndsWith( "la mundo\tya\r\n", $dirty->title );
+		$this->assertStringNotContainsString( "\x00", $dirty->title );
+		$this->assertStringNotContainsString( "\x07", $dirty->title );
 	}
 
 	public function test_none_has_all_nulls(): void {

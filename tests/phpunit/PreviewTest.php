@@ -220,6 +220,76 @@ class PreviewTest extends WP_UnitTestCase {
 		$this->assertSame( $comment, $row['comment'] );
 	}
 
+	/**
+	 * Vista previa del editor (valores sin guardar por PostContext::from_array, como llegan por
+	 * REST) contra lo que se publica tras guardar esos mismos valores: carácter por carácter.
+	 */
+	public function test_editor_preview_from_array_equals_published_after_saving(): void {
+		$this->set_permalink_structure( '/%postname%/' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->settings->update(
+			array(
+				'templates' => array(
+					'caption' => "{title}\n\n{social_message}\n{categories}\n{tags_hashtags}",
+					'comment' => '{title} | {category} | {permalink}',
+				),
+				'image'     => array( 'fb_mode' => 'url' ),
+			)
+		);
+
+		// Creados en este orden: el term_id de Zeta < Alfa y el de Primera < Segunda.
+		$zeta    = self::factory()->category->create( array( 'name' => 'Zeta' ) );
+		$alfa    = self::factory()->category->create( array( 'name' => 'Alfa' ) );
+		$primera = self::factory()->tag->create( array( 'name' => 'Primera' ) );
+		$segunda = self::factory()->tag->create( array( 'name' => 'Segunda' ) );
+
+		$draft = self::factory()->post->create(
+			array(
+				'post_status'  => 'draft',
+				'post_title'   => 'Borrador viejo',
+				'post_content' => '',
+				'post_excerpt' => '',
+			)
+		);
+		$this->thumbnail( $draft );
+
+		$title   = 'Dice "hola" -- y luego... ya';
+		$content = "<!-- wp:paragraph -->\n<p>Hola mundo.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>Otro párrafo con <strong>negritas</strong>.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>Tercero y último.</p>\n<!-- /wp:paragraph -->";
+
+		// El editor manda los términos en el orden en que se marcaron, no en el de publicación.
+		$ctx = PostContext::from_array(
+			array(
+				'title'     => $title,
+				'excerpt'   => '',
+				'content'   => $content,
+				'post_type' => 'post',
+				'terms'     => array(
+					'category' => array( $zeta, $alfa ),
+					'post_tag' => array( $segunda, $primera ),
+				),
+			)
+		);
+		$row = $this->row( $this->preview->for_post( get_post( $draft ), $ctx ), $this->channel_id );
+
+		wp_set_object_terms( $draft, array( $zeta, $alfa ), 'category' );
+		wp_set_object_terms( $draft, array( $segunda, $primera ), 'post_tag' );
+		wp_update_post(
+			array(
+				'ID'           => $draft,
+				'post_title'   => $title,
+				'post_content' => $content,
+				'post_status'  => 'publish',
+			)
+		);
+		list( $caption, $comment ) = $this->publish( $draft );
+
+		$this->assertNotNull( $caption );
+		$this->assertStringContainsString( 'Hola mundo. Otro párrafo', $caption, 'Los párrafos no se juntan.' );
+		$this->assertStringContainsString( "Alfa, Zeta\n#Primera #Segunda", $caption );
+		$this->assertSame( $caption, $row['caption'] );
+		$this->assertSame( $comment, $row['comment'] );
+	}
+
 	public function test_draft_preview_simulates_final_permalink_and_date(): void {
 		$this->set_permalink_structure( '/%postname%/' );
 		$this->settings->update(
