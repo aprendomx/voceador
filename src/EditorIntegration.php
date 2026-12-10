@@ -146,7 +146,7 @@ final class EditorIntegration implements Registrable {
 		wp_enqueue_script(
 			self::SCRIPT_HANDLE,
 			$url . 'assets/js/editor-panel.js',
-			array( 'wp-plugins', 'wp-edit-post', 'wp-editor', 'wp-data', 'wp-element', 'wp-components', 'wp-api-fetch', 'wp-i18n', 'wp-compose' ),
+			array( 'wp-plugins', 'wp-edit-post', 'wp-editor', 'wp-data', 'wp-element', 'wp-components', 'wp-api-fetch', 'wp-i18n' ),
 			VOCEADOR_VERSION,
 			true
 		);

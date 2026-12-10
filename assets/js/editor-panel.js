@@ -168,7 +168,7 @@
 				' — ',
 				statusLabel( job.status )
 			),
-			job.remote_url ? el( 'p', null, el( C.ExternalLink, { href: job.remote_url }, __( 'Ver en Facebook', 'voceador' ) ) ) : null,
+			/^https?:\/\//i.test( job.remote_url || '' ) ? el( 'p', null, el( C.ExternalLink, { href: job.remote_url }, __( 'Ver en Facebook', 'voceador' ) ) ) : null,
 			comment ? el( 'p', { className: 'voceador-panel__job-comment' }, comment ) : null,
 			job.error_message ? el( 'p', { className: 'voceador-panel__job-error' }, job.error_message ) : null,
 			job.remote_edited_at
@@ -204,13 +204,19 @@
 		const [ awaiting, setAwaiting ] = useState( {} );
 		const [ previewTick, setPreviewTick ] = useState( 0 );
 
-		const mounted = useRef( true );
+		const [ pollTick, setPollTick ] = useState( 0 );
+
+		const mounted = useRef( false );
 		const previewSeq = useRef( 0 );
 		const lastSent = useRef( null );
 		const wasSaving = useRef( false );
 
-		useEffect( () => () => {
-			mounted.current = false;
+		// StrictMode monta, desmonta y vuelve a montar: se marca en cada montaje.
+		useEffect( () => {
+			mounted.current = true;
+			return () => {
+				mounted.current = false;
+			};
 		}, [] );
 
 		// Vista previa con retraso tras dejar de escribir.
@@ -260,7 +266,13 @@
 		}, [ values.postId, values.title, values.excerpt, values.blocks, values.postType, values.termsKey, message, skip, manualKey, previewTick ] );
 
 		const applyStatus = useCallback( ( res ) => {
-			if ( ! mounted.current || ! res || ! Array.isArray( res.jobs ) ) {
+			if ( ! mounted.current ) {
+				return;
+			}
+			// Cada respuesta (buena o mala) permite programar la siguiente consulta.
+			setPollTick( ( t ) => t + 1 );
+			if ( ! res || ! Array.isArray( res.jobs ) ) {
+				setStatusError( __( 'Respuesta inesperada del servidor.', 'voceador' ) );
 				return;
 			}
 			setStatus( res );
@@ -286,6 +298,7 @@
 				.catch( ( error ) => {
 					if ( mounted.current ) {
 						setStatusError( errorMessage( error ) );
+						setPollTick( ( t ) => t + 1 );
 					}
 				} );
 		}, [ values.postId, applyStatus ] );
@@ -307,15 +320,16 @@
 			wasSaving.current = values.isSaving;
 		}, [ values.isSaving, fetchStatus ] );
 
-		// Consulta periódica mientras haya trabajos pendientes (o una edición en curso).
+		// Consulta periódica mientras haya trabajos pendientes, una edición en curso
+		// o la última consulta haya fallado.
 		useEffect( () => {
-			const waiting = ( status && status.pending ) || Object.keys( awaiting ).length > 0;
+			const waiting = ( status && status.pending ) || Object.keys( awaiting ).length > 0 || '' !== statusError;
 			if ( ! waiting || ! pollStart || Date.now() - pollStart >= POLL_MAX ) {
 				return undefined;
 			}
 			const timer = setTimeout( fetchStatus, POLL_INTERVAL );
 			return () => clearTimeout( timer );
-		}, [ status, awaiting, pollStart, fetchStatus ] );
+		}, [ status, statusError, awaiting, pollStart, pollTick, fetchStatus ] );
 
 		const previewFor = ( cid ) => ( preview || [] ).find( ( ch ) => ch.channel_id === cid );
 
