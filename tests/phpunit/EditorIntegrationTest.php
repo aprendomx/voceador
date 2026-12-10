@@ -94,4 +94,43 @@ class EditorIntegrationTest extends WP_UnitTestCase {
 		update_post_meta( $post_id, Trigger::META_FIRST_PUBLISHED, '2026-12-10 10:00:00' );
 		$this->assertTrue( $this->editor->is_locked( $post_id ) );
 	}
+
+	public function test_block_assets_enqueued_only_for_configured_post_types(): void {
+		global $wp_scripts, $wp_styles;
+		$this->settings->update( array( 'rules' => array( 'post_types' => array( 'post' ) ) ) );
+		$this->editor->register_hooks();
+		$handle = EditorIntegration::SCRIPT_HANDLE;
+
+		$wp_scripts = null;
+		$wp_styles  = null;
+		set_current_screen( 'page' );
+		$GLOBALS['post'] = self::factory()->post->create_and_get( array( 'post_type' => 'page' ) );
+		do_action( 'enqueue_block_editor_assets' );
+		$this->assertFalse( wp_script_is( $handle, 'enqueued' ) );
+		$this->assertFalse( wp_style_is( $handle, 'enqueued' ) );
+
+		$wp_scripts = null;
+		$wp_styles  = null;
+		set_current_screen( 'post' );
+		$post_id         = self::factory()->post->create();
+		$GLOBALS['post'] = get_post( $post_id );
+		do_action( 'enqueue_block_editor_assets' );
+		$this->assertTrue( wp_script_is( $handle, 'enqueued' ) );
+		$this->assertTrue( wp_style_is( $handle, 'enqueued' ) );
+
+		$inline = implode( "\n", (array) wp_scripts()->get_data( $handle, 'before' ) );
+		$this->assertStringContainsString( 'window.voceadorEditor = ', $inline );
+		$this->assertStringContainsString( '"postId":' . $post_id, $inline );
+		$this->assertStringContainsString( '"restBase":"categories"', $inline );
+		$this->assertStringContainsString( '"restBase":"tags"', $inline );
+		$this->assertStringContainsString( '"pollInterval":10000', $inline );
+		$this->assertStringContainsString( '"pollMax":300000', $inline );
+		$this->assertStringContainsString( '"debounce":800', $inline );
+		$this->assertSame( 'voceador', wp_scripts()->registered[ $handle ]->textdomain );
+
+		unset( $GLOBALS['post'] );
+		set_current_screen( 'front' );
+		$wp_scripts = null;
+		$wp_styles  = null;
+	}
 }

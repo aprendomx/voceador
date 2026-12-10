@@ -47,6 +47,7 @@ tests_add_filter(
 				remove_action( 'rest_api_init', array( $plugin->get( \Voceador\Rest\PostsController::class ), 'register_routes' ) );
 				// Las metas del editor las registra cada test que las necesita.
 				remove_action( 'init', array( $plugin->get( \Voceador\EditorIntegration::class ), 'register_meta' ), 20 );
+				remove_action( 'enqueue_block_editor_assets', array( $plugin->get( \Voceador\EditorIntegration::class ), 'enqueue_block_assets' ) );
 			},
 			20
 		);
