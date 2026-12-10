@@ -43,6 +43,12 @@ class TriggerTest extends WP_UnitTestCase {
 		$this->trigger->register_hooks();
 	}
 
+	public function tear_down(): void {
+		unregister_post_meta( 'post', Rules::META_SKIP );
+		unregister_post_meta( 'post', Rules::META_CHANNELS );
+		parent::tear_down();
+	}
+
 	public function test_first_publish_enqueues_one_job_per_channel_with_delay(): void {
 		$post_id = self::factory()->post->create( array( 'post_status' => 'draft' ) );
 		wp_publish_post( $post_id );

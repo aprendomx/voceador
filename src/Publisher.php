@@ -66,12 +66,15 @@ final class Publisher implements Registrable {
 	/**
 	 * Ejecuta un trabajo.
 	 *
-	 * @param int  $job_id Id.
-	 * @param bool $force  Si true, permite reintentar un trabajo en estado "unverified"
-	 *                     (publicación que pudo haber llegado a Meta sin confirmación).
+	 * @param int  $job_id     Id.
+	 * @param bool $force      Si true, permite reintentar un trabajo en estado "unverified"
+	 *                         (publicación que pudo haber llegado a Meta sin confirmación).
+	 * @param bool $revalidate Si true (ejecución desde la cola), un trabajo de origen "auto"
+	 *                         se salta si el canal ya no corresponde. Las acciones explícitas
+	 *                         (publish_now(), reintentos por CLI) pasan false.
 	 * @return string Estado final del trabajo, o "locked" / "unclaimable" / "missing" / "unverified" si no se ejecutó.
 	 */
-	public function run( int $job_id, bool $force = false ): string {
+	public function run( int $job_id, bool $force = false, bool $revalidate = true ): string {
 		$lock = VOCEADOR_PREFIX . 'lock_job_' . $job_id;
 
 		if ( false !== get_transient( $lock ) ) {
@@ -81,7 +84,7 @@ final class Publisher implements Registrable {
 
 		try {
 			try {
-				return $this->execute( $job_id, $force );
+				return $this->execute( $job_id, $force, $revalidate );
 			} catch ( \Throwable $e ) {
 				$this->logger->error( 'exception', $e->getMessage(), array( 'job_id' => $job_id ) );
 
@@ -159,7 +162,7 @@ final class Publisher implements Registrable {
 			$this->jobs->create_if_absent( $post_id, $channel->id, $source );
 			$job = $this->jobs->find_for_post_and_channel( $post_id, $channel->id );
 
-			$result[ $channel->id ] = null === $job ? 'missing' : $this->run( $job->id, $force );
+			$result[ $channel->id ] = null === $job ? 'missing' : $this->run( $job->id, $force, false );
 		}
 
 		return $result;
@@ -278,11 +281,12 @@ final class Publisher implements Registrable {
 	/**
 	 * Cuerpo de run() una vez tomado el lock.
 	 *
-	 * @param int  $job_id Id.
-	 * @param bool $force  Si true, permite reintentar un trabajo en estado "unverified".
+	 * @param int  $job_id     Id.
+	 * @param bool $force      Si true, permite reintentar un trabajo en estado "unverified".
+	 * @param bool $revalidate Si true, aplica la salvaguarda a los trabajos de origen "auto".
 	 * @return string
 	 */
-	private function execute( int $job_id, bool $force = false ): string {
+	private function execute( int $job_id, bool $force = false, bool $revalidate = true ): string {
 		$job = $this->jobs->find( $job_id );
 		if ( null === $job ) {
 			return 'missing';
@@ -330,8 +334,9 @@ final class Publisher implements Registrable {
 		}
 
 		// Salvaguarda: un trabajo automático solo se publica si el canal sigue entre los
-		// elegidos (p. ej. "No publicar" marcado durante el retraso). Los manuales no se revalidan.
-		if ( 'auto' === $job->source && ! $this->still_targeted( $channel, $post ) ) {
+		// elegidos (p. ej. "No publicar" marcado durante el retraso). Los trabajos manuales y
+		// las acciones explícitas (publish_now(), reintento por CLI) no se revalidan.
+		if ( $revalidate && 'auto' === $job->source && ! $this->still_targeted( $channel, $post ) ) {
 			$this->jobs->mark_skipped( $job->id, __( 'Ya no corresponde publicar en este canal (No publicar o cambio de reglas).', 'voceador' ) );
 			return 'skipped';
 		}

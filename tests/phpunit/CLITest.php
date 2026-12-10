@@ -319,4 +319,25 @@ class CLITest extends WP_UnitTestCase {
 	public function test_check_channels_of_a_missing_channel_is_empty(): void {
 		$this->assertSame( array(), $this->cli->check_channels( 999999 ) );
 	}
+
+	public function test_retry_of_skipped_auto_job_is_not_revalidated(): void {
+		$this->responses[] = GraphResponses::ok(
+			array(
+				'id'   => '1001',
+				'name' => 'Mi Página',
+			)
+		);
+		$id                = $this->cli->add_facebook_page( '1001', 'EAAtoken' );
+		$post_id           = self::factory()->post->create( array( 'post_status' => 'publish' ) );
+		( new Settings() )->update( array( 'image' => array( 'no_image' => 'feed' ) ) );
+		update_post_meta( $post_id, Rules::META_SKIP, '1' );
+
+		$jobs   = new JobRepository( $GLOBALS['wpdb'], new Schema( $GLOBALS['wpdb'] ) );
+		$job_id = $jobs->create_if_absent( $post_id, $id, 'auto' );
+		$jobs->mark_skipped( $job_id, 'Ya no corresponde publicar en este canal (No publicar o cambio de reglas).' );
+
+		$this->responses[] = GraphResponses::ok( array( 'id' => '1001_9' ) );
+		$this->assertSame( array( $id => 'published' ), $this->cli->retry( $post_id, null, false, false ) );
+		$this->assertSame( 'published', $jobs->find( $job_id )->status );
+	}
 }

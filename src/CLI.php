@@ -200,7 +200,8 @@ final class CLI {
 			}
 
 			$this->jobs->release( $job->id, current_time( 'mysql', true ) );
-			$result[ $job->channel_id ] = $this->publisher->run( $job->id, $force );
+			// Reintento explícito: no pasa por la salvaguarda de los trabajos automáticos.
+			$result[ $job->channel_id ] = $this->publisher->run( $job->id, $force, false );
 		}
 
 		return $result;

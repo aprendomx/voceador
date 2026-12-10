@@ -587,4 +587,26 @@ class PublisherTest extends WP_UnitTestCase {
 		$this->assertSame( 'pending', $this->jobs->find( $id )->comment_status );
 		$this->assertNotFalse( wp_next_scheduled( Queue::HOOK_COMMENT, array( $id ) ) );
 	}
+
+	public function test_publish_now_runs_existing_auto_job_without_revalidating(): void {
+		$this->responses[] = GraphResponses::ok(
+			array(
+				'id'      => '7',
+				'post_id' => '1001_7',
+			)
+		);
+		$id                = $this->jobs->create_if_absent( $this->post_id, $this->channel_id, 'auto' );
+		update_post_meta( $this->post_id, Rules::META_SKIP, '1' );
+
+		$this->assertSame( array( $this->channel_id => 'published' ), $this->publisher->publish_now( $this->post_id, $this->channel_id, 'cli' ) );
+		$this->assertSame( 'published', $this->jobs->find( $id )->status );
+	}
+
+	public function test_run_without_revalidation_publishes_auto_job(): void {
+		$id = $this->jobs->create_if_absent( $this->post_id, $this->channel_id, 'auto' );
+		update_post_meta( $this->post_id, Rules::META_SKIP, '1' );
+
+		$this->assertSame( 'published', $this->publisher->run( $id, false, false ), 'Sin revalidar, publica.' );
+		$this->assertCount( 1, $this->requests );
+	}
 }
