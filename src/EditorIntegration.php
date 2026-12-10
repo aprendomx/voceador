@@ -223,7 +223,8 @@ final class EditorIntegration implements Registrable {
 		$disabled = $locked ? ' disabled' : '';
 		$saved    = array_map( 'intval', (array) get_post_meta( $post->ID, Rules::META_CHANNELS, true ) );
 		$saved    = array_filter( $saved );
-		if ( array() === $saved ) {
+		$manual   = array() !== $saved;
+		if ( ! $manual ) {
 			$saved = array_map( static fn( Channels\Channel $channel ): int => $channel->id, $this->rules->channels_for( $post ) );
 		}
 
@@ -239,9 +240,13 @@ final class EditorIntegration implements Registrable {
 
 		echo '<p><label><input type="checkbox" id="voceador_skip" name="voceador_skip" value="1"' . checked( (bool) get_post_meta( $post->ID, Rules::META_SKIP, true ), true, false ) . esc_attr( $disabled ) . ' /> ' . esc_html__( 'No publicar en redes', 'voceador' ) . '</label></p>';
 
-		echo '<fieldset class="voceador-panel__channels"><legend><strong>' . esc_html__( 'Canales', 'voceador' ) . '</strong></legend>';
+		echo '<input type="hidden" id="voceador_channels_touched" name="voceador_channels_touched" value="0" />';
+		echo '<fieldset class="voceador-panel__channels" data-manual="' . ( $manual ? '1' : '0' ) . '"><legend><strong>' . esc_html__( 'Canales', 'voceador' ) . '</strong></legend>';
 		foreach ( $this->channels->active() as $channel ) {
-			echo '<label style="display:block"><input type="checkbox" name="voceador_channels[]" value="' . esc_attr( (string) $channel->id ) . '"' . checked( in_array( $channel->id, $saved, true ), true, false ) . esc_attr( $disabled ) . ' /> ' . esc_html( $channel->alias ) . '</label>';
+			echo '<label style="display:block"><input type="checkbox" class="voceador-channel" name="voceador_channels[]" value="' . esc_attr( (string) $channel->id ) . '"' . checked( in_array( $channel->id, $saved, true ), true, false ) . esc_attr( $disabled ) . ' /> ' . esc_html( $channel->alias ) . '</label>';
+		}
+		if ( ! $locked ) {
+			echo '<p class="voceador-panel__manual" id="voceador-classic-manual"' . ( $manual ? '' : ' hidden' ) . '>' . esc_html__( 'Selección manual.', 'voceador' ) . ' <button type="button" class="button-link" id="voceador-classic-reset">' . esc_html__( 'Volver a las reglas', 'voceador' ) . '</button></p>';
 		}
 		echo '</fieldset>';
 
@@ -277,6 +282,11 @@ final class EditorIntegration implements Registrable {
 			update_post_meta( $post_id, Rules::META_SKIP, true );
 		} else {
 			delete_post_meta( $post_id, Rules::META_SKIP );
+		}
+
+		// Solo se guarda la selección manual si el usuario tocó los canales.
+		if ( empty( $_POST['voceador_channels_touched'] ) ) {
+			return;
 		}
 
 		$existing = array_map( static fn( Channels\Channel $channel ): int => $channel->id, $this->channels->all() );

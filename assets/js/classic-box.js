@@ -120,8 +120,33 @@
 		return terms;
 	}
 
+	const touchedField = doc.getElementById( 'voceador_channels_touched' );
+	const manualNote = doc.getElementById( 'voceador-classic-manual' );
+	const channelFieldset = root.querySelector( '.voceador-panel__channels' );
+	// Selección manual ya guardada, tocada por el usuario o vuelta a las reglas.
+	let touched = false;
+	let reset = false;
+	const savedManual = !! ( channelFieldset && '1' === channelFieldset.getAttribute( 'data-manual' ) );
+
+	function isManual() {
+		return ( savedManual || touched ) && ! reset;
+	}
+
+	function channelBoxes() {
+		return Array.from( root.querySelectorAll( 'input.voceador-channel' ) );
+	}
+
+	function syncManualUi() {
+		if ( manualNote ) {
+			manualNote.hidden = ! isManual();
+		}
+		if ( touchedField ) {
+			touchedField.value = touched ? '1' : '0';
+		}
+	}
+
 	function readChannels() {
-		return Array.from( root.querySelectorAll( 'input[name="voceador_channels[]"]:checked' ) )
+		return channelBoxes().filter( ( input ) => input.checked )
 			.map( ( input ) => parseInt( input.value, 10 ) )
 			.filter( ( id ) => id > 0 );
 	}
@@ -134,7 +159,7 @@
 			content: readContent(),
 			message: readValue( 'voceador_message' ),
 			skip: !! ( skip && skip.checked ),
-			channels: readChannels(),
+			channels: isManual() ? readChannels() : [],
 			post_type: readValue( 'post_type' ),
 			terms: readTerms(),
 		};
@@ -153,7 +178,7 @@
 			previewBox.appendChild( node( 'p', 'voceador-panel__over', sprintf( /* translators: %s: mensaje de error. */ __( 'No se pudo cargar la vista previa: %s', 'voceador' ), error ) ) );
 			return;
 		}
-		const checked = readChannels();
+		const checked = isManual() ? readChannels() : [];
 		channels.forEach( ( ch ) => {
 			// Con selección manual solo se previsualizan las marcadas; si no, las de las reglas.
 			if ( checked.length ? checked.indexOf( ch.channel_id ) === -1 : ! ch.selected ) {
@@ -188,6 +213,15 @@
 			.then( ( res ) => {
 				if ( seq === previewSeq ) {
 					previewData = res && Array.isArray( res.channels ) ? res.channels : [];
+					if ( ! isManual() ) {
+						// Siguiendo las reglas: las casillas reflejan lo que ellas eligen.
+						channelBoxes().forEach( ( input ) => {
+							const ch = previewData.find( ( c ) => String( c.channel_id ) === input.value );
+							if ( ch ) {
+								input.checked = !! ch.selected;
+							}
+						} );
+					}
 					renderPreview( previewData, '' );
 				}
 			} )
@@ -349,7 +383,30 @@
 			field.addEventListener( 'change', schedulePreview );
 		}
 	} );
-	root.addEventListener( 'change', schedulePreview );
+	root.addEventListener( 'change', ( event ) => {
+		if ( event.target && event.target.classList && event.target.classList.contains( 'voceador-channel' ) ) {
+			touched = true;
+			reset = false;
+			channelBoxes().forEach( ( input ) => input.setAttribute( 'name', 'voceador_channels[]' ) );
+			syncManualUi();
+		}
+		schedulePreview();
+	} );
+	const resetButton = doc.getElementById( 'voceador-classic-reset' );
+	if ( resetButton ) {
+		resetButton.addEventListener( 'click', () => {
+			// La siguiente grabación guarda [] (sin casillas enviadas) y se siguen las reglas.
+			touched = true;
+			reset = true;
+			channelBoxes().forEach( ( input ) => {
+				input.checked = false;
+				input.removeAttribute( 'name' );
+			} );
+			syncManualUi();
+			lastSent = null;
+			requestPreview();
+		} );
+	}
 	TAXONOMIES.forEach( ( tax ) => {
 		const list = doc.getElementById( tax.slug + 'checklist' );
 		if ( list ) {

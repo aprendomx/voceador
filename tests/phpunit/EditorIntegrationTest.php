@@ -220,9 +220,10 @@ class EditorIntegrationTest extends WP_UnitTestCase {
 
 		$this->submit(
 			array(
-				'voceador_message'  => "  Hola <b>mundo</b>\nlinea  ",
-				'voceador_skip'     => '1',
-				'voceador_channels' => array( (string) $b, '999999', 'abc', (string) $a ),
+				'voceador_message'          => "  Hola <b>mundo</b>\nlinea  ",
+				'voceador_skip'             => '1',
+				'voceador_channels_touched' => '1',
+				'voceador_channels'         => array( (string) $b, '999999', 'abc', (string) $a ),
 			)
 		);
 		$this->editor->save_meta_box( $post_id );
@@ -232,7 +233,12 @@ class EditorIntegrationTest extends WP_UnitTestCase {
 		$this->assertSame( array( $b, $a ), get_post_meta( $post_id, Rules::META_CHANNELS, true ) );
 
 		// Sin casillas marcadas: se siguen las reglas (lista vacía) y skip se limpia.
-		$this->submit( array( 'voceador_message' => '' ) );
+		$this->submit(
+			array(
+				'voceador_message'          => '',
+				'voceador_channels_touched' => '1',
+			)
+		);
 		$this->editor->save_meta_box( $post_id );
 		$this->assertSame( '', get_post_meta( $post_id, EditorIntegration::META_MESSAGE, true ) );
 		$this->assertFalse( (bool) get_post_meta( $post_id, Rules::META_SKIP, true ) );
@@ -241,16 +247,48 @@ class EditorIntegrationTest extends WP_UnitTestCase {
 		$_POST = array();
 	}
 
+	public function test_save_meta_box_leaves_channels_untouched_without_flag(): void {
+		$a       = $this->make_channel( 'A' );
+		$b       = $this->make_channel( 'B' );
+		$post_id = self::factory()->post->create();
+		$this->editor_user();
+
+		// Sin casillas tocadas: lo guardado no cambia (aunque se envíen las casillas de las reglas).
+		update_post_meta( $post_id, Rules::META_CHANNELS, array( $b ) );
+		$this->submit( array( 'voceador_channels' => array( (string) $a ) ) );
+		$this->editor->save_meta_box( $post_id );
+		$this->assertSame( array( $b ), get_post_meta( $post_id, Rules::META_CHANNELS, true ) );
+
+		delete_post_meta( $post_id, Rules::META_CHANNELS );
+		$this->submit( array( 'voceador_channels' => array( (string) $a ) ) );
+		$this->editor->save_meta_box( $post_id );
+		$this->assertSame( '', get_post_meta( $post_id, Rules::META_CHANNELS, true ) );
+
+		// Tocadas y todas desmarcadas: se guarda [] (seguir las reglas).
+		update_post_meta( $post_id, Rules::META_CHANNELS, array( $b ) );
+		$this->submit( array( 'voceador_channels_touched' => '1' ) );
+		$this->editor->save_meta_box( $post_id );
+		$this->assertSame( array(), get_post_meta( $post_id, Rules::META_CHANNELS, true ) );
+
+		$_POST = array();
+	}
+
 	public function test_save_meta_box_ignores_autosave_and_revisions(): void {
 		$post_id = self::factory()->post->create();
-		$rev_id  = wp_save_post_revision( $post_id );
+		$rev_id  = wp_insert_post(
+			array(
+				'post_type'   => 'revision',
+				'post_status' => 'inherit',
+				'post_parent' => $post_id,
+				'post_name'   => $post_id . '-revision-v1',
+			)
+		);
+		$this->assertNotEmpty( $rev_id, 'La revisión debe crearse' );
 		$this->editor_user();
 		$this->submit( array( 'voceador_message' => 'Hola' ) );
 
-		if ( $rev_id ) {
-			$this->editor->save_meta_box( (int) $rev_id );
-			$this->assertSame( '', get_post_meta( $rev_id, EditorIntegration::META_MESSAGE, true ) );
-		}
+		$this->editor->save_meta_box( (int) $rev_id );
+		$this->assertSame( '', get_post_meta( $rev_id, EditorIntegration::META_MESSAGE, true ) );
 
 		$_POST = array();
 	}
