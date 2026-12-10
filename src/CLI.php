@@ -353,6 +353,8 @@ final class CLI {
 	/**
 	 * `wp voceador channels check [<id>] [--all] [--format=<format>]`
 	 *
+	 * --format solo aplica a la tabla de un canal o de todos sin --all; con --all solo se imprime el resumen.
+	 *
 	 * @param array $args       Posicionales.
 	 * @param array $assoc_args Opciones.
 	 */
@@ -480,7 +482,7 @@ final class CLI {
 				'error'      => Logger::redact_string( (string) ( $job->error_message ?? '' ) ),
 			);
 		}
-		\WP_CLI\Utils\format_items( (string) ( $assoc_args['format'] ?? 'table' ), $rows, array( 'channel', 'status', 'remote_url', 'error' ) );
+		\WP_CLI\Utils\format_items( 'table', $rows, array( 'channel', 'status', 'remote_url', 'error' ) );
 
 		if ( in_array( 'failed', $result, true ) ) {
 			\WP_CLI::halt( 1 );

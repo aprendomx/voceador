@@ -454,7 +454,7 @@ final class Facebook implements Registrable {
 
 		if ( isset( $_GET['error'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- El "state" ya verificado arriba cubre este callback.
 			$description = isset( $_GET['error_description'] ) ? sanitize_text_field( wp_unslash( $_GET['error_description'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- El "state" ya verificado arriba cubre este callback.
-			Messages::remember_detail( $description );
+			Messages::remember_detail( 'oauth_denied', $description );
 			$this->back( '', 'oauth_denied' );
 		}
 
@@ -552,10 +552,19 @@ final class Facebook implements Registrable {
 		$this->forget_candidates();
 
 		if ( $result['errors'] ) {
-			Messages::remember_detail( implode( ' ', $result['errors'] ) );
+			Messages::remember_detail( 'connect_failed', implode( ' ', $result['errors'] ) );
 			$this->back( '', 'connect_failed' );
 		}
 
+		Messages::remember_detail(
+			'connected',
+			sprintf(
+				/* translators: 1: Páginas conectadas, 2: Páginas actualizadas */
+				__( '%1$d conectada(s), %2$d actualizada(s).', 'voceador' ),
+				$result['connected'],
+				$result['updated']
+			)
+		);
 		$this->back( 'connected' );
 	}
 
@@ -607,7 +616,7 @@ final class Facebook implements Registrable {
 			)
 		);
 
-		Messages::remember_detail( $message );
+		Messages::remember_detail( 'oauth_failed', $message );
 		$this->back( '', 'oauth_failed' );
 	}
 

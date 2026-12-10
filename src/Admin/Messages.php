@@ -66,16 +66,24 @@ final class Messages {
 	}
 
 	/**
-	 * Guarda el detalle dinámico del siguiente mensaje del usuario actual.
+	 * Guarda el detalle dinámico del mensaje `$id` del usuario actual.
 	 *
+	 * @param string $id     Id del mensaje al que acompaña.
 	 * @param string $detail Detalle (se escapa al pintarlo).
 	 */
-	public static function remember_detail( string $detail ): void {
+	public static function remember_detail( string $id, string $detail ): void {
 		if ( '' === $detail ) {
 			return;
 		}
 
-		set_transient( self::detail_key(), $detail, self::DETAIL_TTL );
+		set_transient(
+			self::detail_key(),
+			array(
+				'id'     => $id,
+				'detail' => $detail,
+			),
+			self::DETAIL_TTL
+		);
 	}
 
 	/**
@@ -88,9 +96,9 @@ final class Messages {
 		$error   = isset( $_GET['voceador_error'] ) ? sanitize_key( wp_unslash( $_GET['voceador_error'] ) ) : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
-		$detail = '';
+		$stored = array();
 		if ( '' !== $success || '' !== $error ) {
-			$detail = (string) get_transient( self::detail_key() );
+			$stored = (array) get_transient( self::detail_key() );
 			delete_transient( self::detail_key() );
 		}
 
@@ -103,9 +111,9 @@ final class Messages {
 				continue;
 			}
 
-			if ( '' !== $detail ) {
-				$text  .= ' ' . $detail;
-				$detail = '';
+			// El detalle solo acompaña al mensaje para el que se guardó.
+			if ( ( $stored['id'] ?? null ) === $id && '' !== (string) ( $stored['detail'] ?? '' ) ) {
+				$text .= ' ' . $stored['detail'];
 			}
 
 			echo '<div class="notice notice-' . esc_attr( $type ) . ' is-dismissible"><p>' . esc_html( $text ) . '</p></div>';

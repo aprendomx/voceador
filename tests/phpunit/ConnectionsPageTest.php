@@ -82,12 +82,33 @@ class ConnectionsPageTest extends WP_UnitTestCase {
 	}
 
 	public function test_error_detail_is_shown_once_from_the_transient_not_the_url(): void {
-		Messages::remember_detail( 'Detalle <b>Graph</b>' );
+		Messages::remember_detail( 'oauth_failed', 'Detalle <b>Graph</b>' );
 		$_GET['voceador_error'] = 'oauth_failed';
 
 		$html = $this->render();
 		$this->assertStringContainsString( 'La conexión con Facebook falló. Detalle &lt;b&gt;Graph&lt;/b&gt;', $html );
 		$this->assertStringNotContainsString( 'Detalle', $this->render(), 'El detalle se muestra una sola vez.' );
+	}
+
+	public function test_detail_is_not_shown_with_another_message_and_is_consumed(): void {
+		Messages::remember_detail( 'oauth_failed', 'Error viejo de Graph' );
+		$_GET['voceador_msg'] = 'credentials_saved';
+
+		$html = $this->render();
+		$this->assertStringContainsString( 'Credenciales guardadas.', $html );
+		$this->assertStringNotContainsString( 'Error viejo', $html );
+
+		unset( $_GET['voceador_msg'] );
+		$_GET['voceador_error'] = 'oauth_failed';
+		$this->assertStringNotContainsString( 'Error viejo', $this->render(), 'El transient se borró al pintar otro aviso.' );
+	}
+
+	public function test_detail_is_per_user(): void {
+		Messages::remember_detail( 'oauth_failed', 'Detalle del primero' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_GET['voceador_error'] = 'oauth_failed';
+
+		$this->assertStringNotContainsString( 'Detalle del primero', $this->render() );
 	}
 
 	public function test_save_app_redirects_with_a_message_id(): void {

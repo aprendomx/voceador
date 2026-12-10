@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-10T20:57:23+00:00\n"
+"POT-Creation-Date: 2026-12-10T20:59:46+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: voceador\n"
@@ -223,7 +223,7 @@ msgid "Para reconectar un canal pausado, vuelve a pulsar \"Conectar con Facebook
 msgstr ""
 
 #: src/Admin/ConnectionsPage.php:439
-#: src/OAuth/Facebook.php:567
+#: src/OAuth/Facebook.php:576
 msgid "No tienes permiso para gestionar las conexiones de Voceador."
 msgstr ""
 
@@ -599,7 +599,13 @@ msgstr ""
 msgid "No se pudo actualizar el canal \"%s\"."
 msgstr ""
 
-#: src/OAuth/Facebook.php:624
+#. translators: 1: Páginas conectadas, 2: Páginas actualizadas
+#: src/OAuth/Facebook.php:563
+#, php-format
+msgid "%1$d conectada(s), %2$d actualizada(s)."
+msgstr ""
+
+#: src/OAuth/Facebook.php:633
 msgid "Facebook no devolvió ningún token de acceso."
 msgstr ""
 
