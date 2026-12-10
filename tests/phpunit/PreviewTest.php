@@ -166,6 +166,34 @@ class PreviewTest extends WP_UnitTestCase {
 		$this->assertSame( 0, $row['max_length'] );
 	}
 
+	public function test_channel_social_fallback_applies_to_publish_and_preview(): void {
+		$this->settings->update(
+			array(
+				'templates' => array(
+					'caption' => '{social_message}',
+					'comment' => '{permalink}',
+				),
+				'image'     => array( 'fb_mode' => 'url' ),
+			)
+		);
+		update_post_meta( $this->post_id, '_voceador_message_fb', 'Texto social' );
+		$this->channels->update( $this->channel_id, array( 'settings' => array( 'templates' => array( 'social_fallback' => array( 'title' ) ) ) ) );
+
+		$row   = $this->row( $this->preview->for_post( get_post( $this->post_id ), PostContext::none() ), $this->channel_id );
+		$title = $row['caption'];
+		$this->assertStringContainsString( 'caliente', $title, 'La cadena del canal (solo título) gana a la general.' );
+		$this->assertStringNotContainsString( 'Texto social', $title );
+
+		$form = $this->row(
+			$this->preview->for_post( get_post( $this->post_id ), PostContext::none(), array( 'channels' => array( $this->channel_id => array( 'templates' => array( 'social_fallback' => array( 'message' ) ) ) ) ) ),
+			$this->channel_id
+		);
+		$this->assertSame( 'Texto social', $form['caption'], 'La cadena del formulario sin guardar también se respeta.' );
+
+		list( $caption ) = $this->publish( $this->post_id );
+		$this->assertSame( $title, $caption );
+	}
+
 	public function test_draft_preview_equals_what_is_published_after_publishing(): void {
 		$this->set_permalink_structure( '/%postname%/' );
 		$this->use_rich_templates();

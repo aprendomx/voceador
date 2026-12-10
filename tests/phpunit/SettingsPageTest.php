@@ -6,6 +6,7 @@
 use Voceador\Admin\SettingsPage;
 use Voceador\ChannelRepository;
 use Voceador\Crypto;
+use Voceador\Installer;
 use Voceador\Schema;
 use Voceador\Settings;
 
@@ -122,6 +123,58 @@ class SettingsPageTest extends WP_UnitTestCase {
 		);
 
 		$this->assertSame( array( 'title', 'excerpt' ), $tree['templates']['social_fallback'] );
+	}
+
+	public function test_empty_social_fallback_falls_back_to_default_chain(): void {
+		$tree = $this->page->sanitize_general( array( 'templates' => array( 'social_fallback' => array( '', '', 'html' ) ) ) );
+
+		$this->assertSame( array( 'message', 'excerpt', 'title' ), $tree['templates']['social_fallback'] );
+	}
+
+	public function test_templates_line_endings_are_normalized(): void {
+		$general = $this->page->sanitize_general(
+			array(
+				'templates' => array(
+					'caption' => "{title} | {site_name}\r\n\r\n{social_message}",
+					'comment' => "Uno\rDos",
+				),
+			)
+		);
+		$this->assertSame( "{title} | {site_name}\n\n{social_message}", $general['templates']['caption'] );
+		$this->assertSame( "Uno\nDos", $general['templates']['comment'] );
+
+		$channel = $this->page->sanitize_channel( $this->channel_input( array( 'templates.caption' ), array( 'templates' => array( 'caption' => "A\r\nB" ) ) ) );
+		$this->assertSame( "A\nB", $channel['templates']['caption'] );
+	}
+
+	public function test_save_with_nonce_and_capability_saves_and_redirects(): void {
+		$this->as_admin();
+		// Otros tests pueden tocar el rol: se concede al usuario para no depender del orden.
+		wp_get_current_user()->add_cap( Installer::CAPABILITY );
+		$nonce                = wp_create_nonce( SettingsPage::ACTION_SAVE );
+		$_POST['_wpnonce']    = $nonce;
+		$_REQUEST['_wpnonce'] = $nonce;
+		$_POST['general']     = array( 'templates' => array( 'caption' => 'Guardado {title}' ) );
+
+		$location = null;
+		$capture  = static function ( $to ) use ( &$location ) {
+			$location = $to;
+			throw new RuntimeException( 'redirect' );
+		};
+		add_filter( 'wp_redirect', $capture );
+
+		try {
+			$this->page->handle_save();
+			$this->fail( 'Debe redirigir.' );
+		} catch ( RuntimeException $e ) {
+			$this->assertSame( 'redirect', $e->getMessage() );
+		} finally {
+			remove_filter( 'wp_redirect', $capture );
+		}
+
+		$this->assertSame( 'Guardado {title}', $this->settings->get( 'templates.caption' ) );
+		$this->assertStringContainsString( 'page=' . SettingsPage::SLUG, (string) $location );
+		$this->assertStringContainsString( 'voceador_notice=saved', (string) $location );
 	}
 
 	public function test_channel_inherit_removes_key_and_custom_sets_it(): void {

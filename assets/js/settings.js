@@ -158,6 +158,8 @@
 		}
 		errorBox.querySelector( 'p' ).textContent = message || '';
 		errorBox.hidden = ! message;
+		// Las reglas de .notice pueden ganar a [hidden]: se oculta también en línea.
+		errorBox.style.display = message ? '' : 'none';
 	}
 
 	function textBlock( text ) {

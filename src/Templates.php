@@ -237,7 +237,7 @@ final class Templates {
 			'categories'     => fn(): string => self::clean( implode( ', ', $this->term_names( $post, $ctx, 'category' ) ) ),
 			'tags_hashtags'  => fn(): string => $this->hashtags( $this->term_names( $post, $ctx, 'post_tag' ) ),
 			'date'           => fn(): string => (string) mysql2date( (string) get_option( 'date_format' ), null !== $ctx->date ? $ctx->date : $post->post_date, true ),
-			'social_message' => fn(): string => $this->social_message( $post, $ctx ),
+			'social_message' => fn(): string => $this->social_message( $post, $ctx, $channel ),
 		);
 
 		if ( $channel ) {
@@ -355,12 +355,13 @@ final class Templates {
 	/**
 	 * Primer valor no vacío (ya limpio) de la cadena de fallback del texto social.
 	 *
-	 * @param \WP_Post    $post Post.
-	 * @param PostContext $ctx  Contexto.
+	 * @param \WP_Post     $post    Post.
+	 * @param PostContext  $ctx     Contexto.
+	 * @param Channel|null $channel Canal: su cadena propia sustituye a la general.
 	 * @return string
 	 */
-	private function social_message( \WP_Post $post, PostContext $ctx ): string {
-		$chain = (array) $this->settings->get( 'templates.social_fallback' );
+	private function social_message( \WP_Post $post, PostContext $ctx, ?Channel $channel = null ): string {
+		$chain = (array) $this->settings->get( 'templates.social_fallback', $channel ? $channel->settings : array() );
 
 		foreach ( $chain as $source ) {
 			$value = match ( (string) $source ) {

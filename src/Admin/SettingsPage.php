@@ -51,6 +51,20 @@ final class SettingsPage implements Registrable {
 	private string $hook = '';
 
 	/**
+	 * Caché de {@see taxonomies()} durante la petición.
+	 *
+	 * @var array<string, string>|null
+	 */
+	private ?array $taxonomies = null;
+
+	/**
+	 * Caché de términos por taxonomía durante la petición.
+	 *
+	 * @var array<string, \WP_Term[]>
+	 */
+	private array $terms = array();
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Settings          $settings Ajustes.
@@ -140,6 +154,10 @@ final class SettingsPage implements Registrable {
 	 * @return array<string, string> slug => nombre.
 	 */
 	public function taxonomies(): array {
+		if ( null !== $this->taxonomies ) {
+			return $this->taxonomies;
+		}
+
 		$out = array();
 		foreach ( array_keys( $this->post_types() ) as $post_type ) {
 			foreach ( get_object_taxonomies( $post_type, 'objects' ) as $taxonomy ) {
@@ -148,6 +166,8 @@ final class SettingsPage implements Registrable {
 				}
 			}
 		}
+
+		$this->taxonomies = $out;
 
 		return $out;
 	}
@@ -299,7 +319,7 @@ final class SettingsPage implements Registrable {
 		echo '<h2>' . esc_html__( 'General', 'voceador' ) . '</h2>';
 		echo '<table class="form-table" role="presentation"><tbody>';
 		foreach ( $this->general_paths() as $path ) {
-			$this->render_field( 'general', $path, $this->settings->get( $path ), null );
+			$this->render_field( 'general', $path, $this->field_value( $path, null ), null );
 		}
 		echo '</tbody></table>';
 
@@ -358,7 +378,7 @@ final class SettingsPage implements Registrable {
 			echo '— ' . esc_html__( 'Personalizar', 'voceador' ) . '</summary>';
 			echo '<table class="form-table" role="presentation"><tbody>';
 			foreach ( $this->channel_paths() as $path ) {
-				$this->render_field( (string) $channel->id, $path, $this->settings->get( $path, $channel->settings ), ! self::has_path( $channel->settings, $path ) );
+				$this->render_field( (string) $channel->id, $path, $this->field_value( $path, $channel->settings ), ! self::has_path( $channel->settings, $path ) );
 			}
 			echo '</tbody></table></details>';
 		}
@@ -393,7 +413,7 @@ final class SettingsPage implements Registrable {
 			echo '<option value="' . esc_attr( (string) $post->ID ) . '">' . esc_html( get_the_title( $post ) ) . '</option>';
 		}
 		echo '</select></p>';
-		echo '<div id="voceador-settings-error" class="notice notice-error inline" hidden><p></p></div>';
+		echo '<div id="voceador-settings-error" class="notice notice-error inline" hidden style="display:none"><p></p></div>';
 		echo '<div id="voceador-settings-preview" aria-live="polite"></div>';
 	}
 
@@ -464,15 +484,9 @@ final class SettingsPage implements Registrable {
 
 			case 'terms':
 				$current = array_map( 'intval', (array) $value );
-				$terms   = get_terms(
-					array(
-						'taxonomy'   => (string) end( $keys ),
-						'hide_empty' => false,
-						'number'     => 500,
-					)
-				);
+				$terms   = $this->terms_of( (string) end( $keys ) );
 				echo '<select multiple size="5" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '[]">';
-				foreach ( is_array( $terms ) ? $terms : array() as $term ) {
+				foreach ( $terms as $term ) {
 					echo '<option value="' . esc_attr( (string) $term->term_id ) . '"' . selected( in_array( (int) $term->term_id, $current, true ), true, false ) . '>' . esc_html( $term->name ) . '</option>';
 				}
 				echo '</select>';
@@ -495,6 +509,52 @@ final class SettingsPage implements Registrable {
 		}//end switch
 
 		echo '</td></tr>';
+	}
+
+	/**
+	 * Valor efectivo de una ruta para el formulario.
+	 *
+	 * Los términos se leen como {@see \Voceador\Rules}: el mapa general completo con
+	 * las taxonomías que personaliza el canal sustituidas.
+	 *
+	 * @param string     $path    Ruta.
+	 * @param array|null $channel Ajustes del canal, o null en la sección general.
+	 * @return mixed
+	 */
+	private function field_value( string $path, ?array $channel ): mixed {
+		if ( 'terms' !== $this->kind( $path ) ) {
+			return $this->settings->get( $path, $channel ?? array() );
+		}
+
+		list( , $kind, $taxonomy ) = explode( '.', $path, 3 );
+		$own                       = $channel['rules'][ $kind ] ?? null;
+		if ( is_array( $own ) && array_key_exists( $taxonomy, $own ) ) {
+			return (array) $own[ $taxonomy ];
+		}
+		$general = $this->settings->get( 'rules.' . $kind );
+
+		return is_array( $general ) ? (array) ( $general[ $taxonomy ] ?? array() ) : array();
+	}
+
+	/**
+	 * Términos de una taxonomía para los selectores, una vez por petición.
+	 *
+	 * @param string $taxonomy Taxonomía.
+	 * @return \WP_Term[]
+	 */
+	private function terms_of( string $taxonomy ): array {
+		if ( ! isset( $this->terms[ $taxonomy ] ) ) {
+			$terms                    = get_terms(
+				array(
+					'taxonomy'   => $taxonomy,
+					'hide_empty' => false,
+					'number'     => 500,
+				)
+			);
+			$this->terms[ $taxonomy ] = is_array( $terms ) ? $terms : array();
+		}
+
+		return $this->terms[ $taxonomy ];
 	}
 
 	/**
@@ -581,7 +641,7 @@ final class SettingsPage implements Registrable {
 			case 'checkbox':
 				return ! empty( $raw );
 			case 'textarea':
-				return is_scalar( $raw ) ? sanitize_textarea_field( (string) $raw ) : '';
+				return is_scalar( $raw ) ? sanitize_textarea_field( str_replace( array( "\r\n", "\r" ), "\n", (string) $raw ) ) : '';
 			case 'number':
 				return is_scalar( $raw ) ? absint( $raw ) : 0;
 			case 'post_types':
@@ -663,7 +723,8 @@ final class SettingsPage implements Registrable {
 			}
 		}
 
-		return $sources;
+		// Una cadena vacía dejaría {social_message} siempre en blanco: se usa la de siempre.
+		return $sources ? $sources : self::FALLBACK_SOURCES;
 	}
 
 	/**
