@@ -174,7 +174,7 @@ class SettingsPageTest extends WP_UnitTestCase {
 
 		$this->assertSame( 'Guardado {title}', $this->settings->get( 'templates.caption' ) );
 		$this->assertStringContainsString( 'page=' . SettingsPage::SLUG, (string) $location );
-		$this->assertStringContainsString( 'voceador_notice=saved', (string) $location );
+		$this->assertStringContainsString( 'voceador_msg=settings_saved', (string) $location );
 	}
 
 	public function test_channel_inherit_removes_key_and_custom_sets_it(): void {

@@ -4,6 +4,7 @@
  */
 
 use Voceador\Admin\ConnectionsPage;
+use Voceador\Admin\Messages;
 use Voceador\AppCredentials;
 use Voceador\ChannelRepository;
 use Voceador\Channels\ChannelRegistry;
@@ -56,6 +57,70 @@ class ConnectionsPageTest extends WP_UnitTestCase {
 		$this->page->render();
 
 		return (string) ob_get_clean();
+	}
+
+	public function tear_down(): void {
+		unset( $_GET['voceador_msg'], $_GET['voceador_error'] );
+		parent::tear_down();
+	}
+
+	public function test_unknown_message_id_is_not_rendered(): void {
+		$_GET['voceador_msg']   = '<script>alert(1)</script>';
+		$_GET['voceador_error'] = 'Texto libre inventado';
+
+		$html = $this->render();
+
+		$this->assertStringNotContainsString( 'alert(1)', $html );
+		$this->assertStringNotContainsString( 'Texto libre inventado', $html );
+		$this->assertStringNotContainsString( 'class="notice notice-error', $html );
+	}
+
+	public function test_known_message_id_is_rendered_with_its_text(): void {
+		$_GET['voceador_msg'] = 'credentials_saved';
+
+		$this->assertStringContainsString( 'Credenciales guardadas.', $this->render() );
+	}
+
+	public function test_error_detail_is_shown_once_from_the_transient_not_the_url(): void {
+		Messages::remember_detail( 'Detalle <b>Graph</b>' );
+		$_GET['voceador_error'] = 'oauth_failed';
+
+		$html = $this->render();
+		$this->assertStringContainsString( 'La conexión con Facebook falló. Detalle &lt;b&gt;Graph&lt;/b&gt;', $html );
+		$this->assertStringNotContainsString( 'Detalle', $this->render(), 'El detalle se muestra una sola vez.' );
+	}
+
+	public function test_save_app_redirects_with_a_message_id(): void {
+		$nonce                = wp_create_nonce( ConnectionsPage::ACTION_SAVE_APP );
+		$_POST['_wpnonce']    = $nonce;
+		$_REQUEST['_wpnonce'] = $nonce;
+		$_POST['app_id']      = '123';
+
+		$location = null;
+		$capture  = static function ( $to ) use ( &$location ) {
+			$location = $to;
+			throw new RuntimeException( 'redirect' );
+		};
+		add_filter( 'wp_redirect', $capture );
+
+		try {
+			$this->page->handle_save_app();
+			$this->fail( 'Debe redirigir.' );
+		} catch ( RuntimeException $e ) {
+			$this->assertSame( 'redirect', $e->getMessage() );
+		} finally {
+			remove_filter( 'wp_redirect', $capture );
+			unset( $_POST['_wpnonce'], $_REQUEST['_wpnonce'], $_POST['app_id'] );
+		}
+
+		$this->assertStringContainsString( 'voceador_msg=credentials_saved', (string) $location );
+	}
+
+	public function test_messages_url_and_text(): void {
+		$this->assertSame( 'http://x.test/?a=1&voceador_msg=disconnected', Messages::url( 'http://x.test/?a=1', 'disconnected' ) );
+		$this->assertStringContainsString( 'voceador_error=no_code', Messages::url( 'http://x.test/', 'no_code', 'error' ) );
+		$this->assertNull( Messages::text( 'nope' ) );
+		$this->assertNotNull( Messages::text( 'settings_saved' ) );
 	}
 
 	public function test_menu_is_registered_with_the_plugin_capability(): void {

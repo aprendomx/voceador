@@ -54,7 +54,7 @@ Con el plugin activo, `wp voceador` expone estos comandos:
 wp voceador channels add-facebook --page-id=<id> [--token=<page-token>] [--token-file=<ruta|->] [--alias=<alias>]
 wp voceador channels list [--format=<table|json|csv>]
 wp voceador channels delete <id>
-wp voceador channels check [<id>] [--all]
+wp voceador channels check [<id>] [--all] [--format=<table|json|csv|yaml>]
 wp voceador publish <post_id> [--channel=<id>] [--source=<source>] [--force]
 wp voceador retry <post_id> [--channel=<id>] [--comment] [--force]
 wp voceador status

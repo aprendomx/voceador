@@ -22,6 +22,8 @@ use Voceador\Templates;
 use Voceador\Tests\Fixtures\GraphResponses;
 use Voceador\TokenManager;
 
+require_once __DIR__ . '/Fixtures/WpCliStub.php';
+
 class CLITest extends WP_UnitTestCase {
 
 	private CLI $cli;
@@ -314,6 +316,48 @@ class CLITest extends WP_UnitTestCase {
 		$this->assertSame( $id, $rows[0]['channel'] );
 		$this->assertFalse( $rows[0]['valid'] );
 		$this->assertSame( 'active', $this->channels->find( $id )->status, 'Informar no pausa.' );
+	}
+
+	public function test_channels_check_accepts_format_json(): void {
+		$this->app->save( '111222333', 'secreto' );
+		$this->responses[] = GraphResponses::ok(
+			array(
+				'id'   => '1001',
+				'name' => 'Mi Página',
+			)
+		);
+		$id                = $this->cli->add_facebook_page( '1001', 'EAAtoken' );
+		$this->responses[] = GraphResponses::ok(
+			array(
+				'data' => array(
+					'app_id'     => '111222333',
+					'is_valid'   => true,
+					'profile_id' => '1001',
+					'expires_at' => 0,
+					'scopes'     => TokenManager::REQUIRED_SCOPES,
+				),
+			)
+		);
+
+		unset( $GLOBALS['voceador_format_items'] );
+		$this->cli->cmd_channels_check( array( (string) $id ), array( 'format' => 'json' ) );
+
+		$this->assertSame( 'json', $GLOBALS['voceador_format_items']['format'] );
+		$this->assertSame( $id, $GLOBALS['voceador_format_items']['items'][0]['channel'] );
+
+		$this->responses[] = GraphResponses::ok(
+			array(
+				'data' => array(
+					'app_id'     => '111222333',
+					'is_valid'   => true,
+					'profile_id' => '1001',
+					'expires_at' => 0,
+					'scopes'     => TokenManager::REQUIRED_SCOPES,
+				),
+			)
+		);
+		$this->cli->cmd_channels_check( array( (string) $id ), array() );
+		$this->assertSame( 'table', $GLOBALS['voceador_format_items']['format'], 'Sin --format se usa table.' );
 	}
 
 	public function test_check_channels_of_a_missing_channel_is_empty(): void {

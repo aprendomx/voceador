@@ -138,15 +138,15 @@ final class CLI {
 		$rows     = array();
 
 		foreach ( $channels as $channel ) {
-			$report = $this->tokens->check( $channel );
+			$health = $this->tokens->check( $channel )->to_array();
 
 			$rows[] = array(
 				'channel'        => $channel->id,
 				'alias'          => $channel->alias,
-				'valid'          => $report->valid,
-				'message'        => $report->message,
-				'expires_at'     => (string) ( $report->expires_at ?? '' ),
-				'missing_scopes' => implode( ',', $report->missing_scopes ),
+				'valid'          => $health['valid'],
+				'message'        => $health['message'],
+				'expires_at'     => (string) ( $health['expires_at'] ?? '' ),
+				'missing_scopes' => implode( ',', $health['missing_scopes'] ),
 			);
 		}
 
@@ -351,7 +351,7 @@ final class CLI {
 	}
 
 	/**
-	 * `wp voceador channels check [<id>] [--all]`
+	 * `wp voceador channels check [<id>] [--all] [--format=<format>]`
 	 *
 	 * @param array $args       Posicionales.
 	 * @param array $assoc_args Opciones.
@@ -373,7 +373,7 @@ final class CLI {
 			return;
 		}
 
-		\WP_CLI\Utils\format_items( 'table', $rows, array( 'channel', 'alias', 'valid', 'message', 'expires_at', 'missing_scopes' ) );
+		\WP_CLI\Utils\format_items( (string) ( $assoc_args['format'] ?? 'table' ), $rows, array( 'channel', 'alias', 'valid', 'message', 'expires_at', 'missing_scopes' ) );
 	}
 
 	/**
@@ -480,7 +480,7 @@ final class CLI {
 				'error'      => Logger::redact_string( (string) ( $job->error_message ?? '' ) ),
 			);
 		}
-		\WP_CLI\Utils\format_items( 'table', $rows, array( 'channel', 'status', 'remote_url', 'error' ) );
+		\WP_CLI\Utils\format_items( (string) ( $assoc_args['format'] ?? 'table' ), $rows, array( 'channel', 'status', 'remote_url', 'error' ) );
 
 		if ( in_array( 'failed', $result, true ) ) {
 			\WP_CLI::halt( 1 );

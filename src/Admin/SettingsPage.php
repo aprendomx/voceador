@@ -296,7 +296,7 @@ final class SettingsPage implements Registrable {
 
 		$this->save_from( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- save_from() sanea cada campo.
 
-		wp_safe_redirect( add_query_arg( array( 'voceador_notice' => 'saved' ), admin_url( 'admin.php?page=' . self::SLUG ) ) );
+		wp_safe_redirect( Messages::url( admin_url( 'admin.php?page=' . self::SLUG ), 'settings_saved' ) );
 		exit;
 	}
 
@@ -306,11 +306,7 @@ final class SettingsPage implements Registrable {
 	public function render(): void {
 		echo '<div class="wrap voceador-settings"><h1>' . esc_html__( 'Voceador · Ajustes', 'voceador' ) . '</h1>';
 
-		// Id de mensaje tras la redirección; el nonce lo validó el guardado.
-		$notice = isset( $_GET['voceador_notice'] ) ? sanitize_key( wp_unslash( $_GET['voceador_notice'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( 'saved' === $notice ) {
-			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Ajustes guardados.', 'voceador' ) . '</p></div>';
-		}
+		Messages::render_notices();
 
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" id="voceador-settings-form">';
 		wp_nonce_field( self::ACTION_SAVE );
