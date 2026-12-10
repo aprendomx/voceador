@@ -6,6 +6,7 @@
 use Voceador\ChannelRepository;
 use Voceador\Crypto;
 use Voceador\EditorIntegration;
+use Voceador\JobRepository;
 use Voceador\Rules;
 use Voceador\Schema;
 use Voceador\Settings;
@@ -23,7 +24,7 @@ class EditorIntegrationTest extends WP_UnitTestCase {
 		delete_option( VOCEADOR_PREFIX . Settings::OPTION );
 		$this->settings = new Settings();
 		$this->channels = new ChannelRepository( $wpdb, new Schema( $wpdb ), new Crypto( str_repeat( 'k', SODIUM_CRYPTO_SECRETBOX_KEYBYTES ) ) );
-		$this->editor   = new EditorIntegration( $this->settings, $this->channels, new Rules( $this->channels, $this->settings ) );
+		$this->editor   = new EditorIntegration( $this->settings, $this->channels, new Rules( $this->channels, $this->settings ), new JobRepository( $wpdb, new Schema( $wpdb ) ) );
 	}
 
 	public function tear_down(): void {
@@ -187,6 +188,21 @@ class EditorIntegrationTest extends WP_UnitTestCase {
 		$this->assertSame( '', get_post_meta( $post_id, Rules::META_SKIP, true ) );
 
 		$_POST = array();
+	}
+
+	public function test_meta_box_says_queued_until_published(): void {
+		global $wpdb;
+		$channel = $this->make_channel( 'A' );
+		$post_id = self::factory()->post->create();
+		update_post_meta( $post_id, Trigger::META_FIRST_PUBLISHED, '2026-12-10 10:00:00' );
+		( new JobRepository( $wpdb, new Schema( $wpdb ) ) )->create_if_absent( $post_id, $channel, 'auto' );
+
+		ob_start();
+		$this->editor->render_meta_box( get_post( $post_id ) );
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'En cola para publicarse en redes', $html );
+		$this->assertStringNotContainsString( 'Ya se publicó en redes', $html );
 	}
 
 	public function test_save_meta_box_ignored_when_locked(): void {

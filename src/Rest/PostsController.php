@@ -276,7 +276,7 @@ final class PostsController implements Registrable {
 	 * Estado de los trabajos de un post.
 	 *
 	 * @param int $post_id Post.
-	 * @return array{locked:bool, jobs:list<array<string,mixed>>, pending:bool, published:bool, skip:bool}
+	 * @return array{locked:bool, locked_note:string, jobs:list<array<string,mixed>>, pending:bool, published:bool, skip:bool}
 	 */
 	private function status_for( int $post_id ): array {
 		$rows    = array();
@@ -307,11 +307,12 @@ final class PostsController implements Registrable {
 		}//end foreach
 
 		return array(
-			'locked'    => $this->editor->is_locked( $post_id ),
-			'jobs'      => $rows,
-			'pending'   => $pending,
-			'published' => 'publish' === get_post_status( $post_id ),
-			'skip'      => $skip,
+			'locked'      => $this->editor->is_locked( $post_id ),
+			'locked_note' => $this->editor->locked_note( $post_id ),
+			'jobs'        => $rows,
+			'pending'     => $pending,
+			'published'   => 'publish' === get_post_status( $post_id ),
+			'skip'        => $skip,
 		);
 	}
 

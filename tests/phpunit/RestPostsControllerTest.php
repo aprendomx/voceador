@@ -51,7 +51,7 @@ class RestPostsControllerTest extends WP_UnitTestCase {
 		$queue          = new Queue( $this->jobs, $logger );
 		$publisher      = new Publisher( $this->jobs, $this->channels, $registry, new Templates( $settings ), $settings, $logger, $queue, new Rules( $this->channels, $settings ) );
 
-		$controller = new PostsController( new Preview( $settings, $this->channels, $registry ), $this->jobs, $queue, $publisher, $this->channels, new EditorIntegration( $settings, $this->channels, new Rules( $this->channels, $settings ) ) );
+		$controller = new PostsController( new Preview( $settings, $this->channels, $registry ), $this->jobs, $queue, $publisher, $this->channels, new EditorIntegration( $settings, $this->channels, new Rules( $this->channels, $settings ), $this->jobs ) );
 
 		$wp_rest_server = new WP_REST_Server();
 		add_action( 'rest_api_init', array( $controller, 'register_routes' ) );
@@ -177,11 +177,12 @@ class RestPostsControllerTest extends WP_UnitTestCase {
 		$empty = $this->request( 'GET', $route )->get_data();
 		$this->assertSame(
 			array(
-				'locked'    => false,
-				'jobs'      => array(),
-				'pending'   => false,
-				'published' => true,
-				'skip'      => false,
+				'locked'      => false,
+				'locked_note' => '',
+				'jobs'        => array(),
+				'pending'     => false,
+				'published'   => true,
+				'skip'        => false,
 			),
 			$empty
 		);
@@ -207,6 +208,22 @@ class RestPostsControllerTest extends WP_UnitTestCase {
 		foreach ( array( 'error_message', 'published_at', 'remote_edited_at' ) as $key ) {
 			$this->assertArrayHasKey( $key, $job );
 		}
+	}
+
+	public function test_locked_note_follows_the_jobs(): void {
+		$route = '/posts/' . $this->post_id . '/status';
+		update_post_meta( $this->post_id, Trigger::META_FIRST_PUBLISHED, '2026-12-10 10:00:00' );
+
+		$job_id = (int) $this->jobs->create_if_absent( $this->post_id, $this->channel_id, 'auto' );
+		$this->assertStringStartsWith( 'En cola para publicarse en redes', $this->request( 'GET', $route )->get_data()['locked_note'] );
+
+		$this->jobs->mark_failed( $job_id, 'network', 'Se cayó.' );
+		$this->assertStringStartsWith( 'No se publicó en redes', $this->request( 'GET', $route )->get_data()['locked_note'] );
+
+		// Con un canal publicado ya salió en redes, aunque otro siga en cola.
+		$this->jobs->mark_published( $job_id, '1_2', 'https://facebook.com/p/2', false );
+		$this->jobs->create_if_absent( $this->post_id, $this->channel_id + 1, 'auto' );
+		$this->assertStringStartsWith( 'Ya se publicó en redes', $this->request( 'GET', $route )->get_data()['locked_note'] );
 	}
 
 	public function test_retry_requeues_as_manual_without_publishing_in_request(): void {

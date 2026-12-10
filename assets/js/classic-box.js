@@ -337,6 +337,9 @@
 	publishedNote.hidden = true;
 	root.insertBefore( publishedNote, root.firstChild );
 
+	// Aviso del bloqueo que pinta el servidor: cambia de "en cola" a "publicada" con el estado.
+	const lockedNote = document.getElementById( 'voceador-classic-locked' );
+
 	function uiKey( dirty ) {
 		return ( dirty ? '1' : '0' ) + ( skipSet() ? '1' : '0' );
 	}
@@ -357,6 +360,9 @@
 		const jobs = lastStatus && Array.isArray( lastStatus.jobs ) ? lastStatus.jobs : [];
 		// Publicada sin pasar por redes (antes de Voceador, o con "No publicar"): nada aquí la publica.
 		publishedNote.hidden = ! ( lastStatus && lastStatus.published && ! lastStatus.locked && ! jobs.length );
+		if ( lockedNote && lastStatus && lastStatus.locked_note ) {
+			lockedNote.textContent = lastStatus.locked_note;
+		}
 		if ( ! jobs.length && ! statusError && ! actionError ) {
 			return;
 		}

@@ -41,7 +41,6 @@
 	const POLL_MAX = config.pollMax || 300000;
 	const DEBOUNCE = config.debounce || 800;
 
-	const LOCKED_NOTE = __( 'Ya se publicó en redes; los cambios aquí no se vuelven a publicar', 'voceador' );
 	const PUBLISHED_NOTE = __( 'La nota ya está publicada; los cambios aquí no publican en redes', 'voceador' );
 	const SAVE_FIRST = __( 'Guarda la nota primero', 'voceador' );
 
@@ -404,7 +403,7 @@
 		return el(
 			Panel,
 			{ name: 'voceador-redes', title: __( 'Redes', 'voceador' ), className: 'voceador-panel' },
-			locked ? el( C.Notice, { status: 'info', isDismissible: false, className: 'voceador-panel__locked' }, LOCKED_NOTE ) : null,
+			locked ? el( C.Notice, { status: 'info', isDismissible: false, className: 'voceador-panel__locked' }, status.locked_note ) : null,
 			publishedOff ? el( C.Notice, { status: 'info', isDismissible: false, className: 'voceador-panel__locked' }, PUBLISHED_NOTE ) : null,
 			el( C.TextareaControl, {
 				label: __( 'Texto social', 'voceador' ),

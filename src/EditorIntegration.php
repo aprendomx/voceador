@@ -39,11 +39,13 @@ final class EditorIntegration implements Registrable {
 	 * @param Settings          $settings Ajustes.
 	 * @param ChannelRepository $channels Canales.
 	 * @param Rules             $rules    Reglas de canales.
+	 * @param JobRepository     $jobs     Trabajos.
 	 */
 	public function __construct(
 		private Settings $settings,
 		private ChannelRepository $channels,
-		private Rules $rules
+		private Rules $rules,
+		private JobRepository $jobs
 	) {}
 
 	/**
@@ -127,6 +129,31 @@ final class EditorIntegration implements Registrable {
 	 */
 	public function is_locked( int $post_id ): bool {
 		return '' !== get_post_meta( $post_id, Trigger::META_FIRST_PUBLISHED, true );
+	}
+
+	/**
+	 * Aviso que explica el bloqueo: los controles se bloquean al encolar, minutos antes
+	 * de que la nota salga, así que el texto depende de cómo van los trabajos.
+	 *
+	 * @param int $post_id Post.
+	 * @return string Vacío si no está bloqueado.
+	 */
+	public function locked_note( int $post_id ): string {
+		if ( ! $this->is_locked( $post_id ) ) {
+			return '';
+		}
+
+		$statuses = array_map( static fn( Job $job ): string => $job->status, $this->jobs->find_for_post( $post_id ) );
+
+		if ( array() === $statuses || in_array( 'published', $statuses, true ) ) {
+			return __( 'Ya se publicó en redes; los cambios aquí no se vuelven a publicar', 'voceador' );
+		}
+
+		if ( array() !== array_intersect( array( 'pending', 'running', 'rate_limited' ), $statuses ) ) {
+			return __( 'En cola para publicarse en redes; saldrá en unos minutos', 'voceador' );
+		}
+
+		return __( 'No se publicó en redes; revisa el estado más abajo', 'voceador' );
 	}
 
 	/**
@@ -232,7 +259,7 @@ final class EditorIntegration implements Registrable {
 		echo '<div id="voceador-classic-box" class="voceador-classic-box">';
 
 		if ( $locked ) {
-			echo '<p class="voceador-panel__locked">' . esc_html__( 'Ya se publicó en redes; los cambios aquí no se vuelven a publicar', 'voceador' ) . '</p>';
+			echo '<p class="voceador-panel__locked" id="voceador-classic-locked">' . esc_html( $this->locked_note( $post->ID ) ) . '</p>';
 		}
 
 		echo '<p><label for="voceador_message"><strong>' . esc_html__( 'Texto social', 'voceador' ) . '</strong></label>';
