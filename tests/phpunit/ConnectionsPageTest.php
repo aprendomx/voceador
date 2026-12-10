@@ -263,6 +263,38 @@ class ConnectionsPageTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Ya conectada: se actualizará el token.', $html );
 	}
 
+	public function test_render_candidates_only_prechecks_already_connected_pages(): void {
+		$this->app->save( '111222333', 'secreto' );
+		$this->channels->insert(
+			array(
+				'type'        => 'facebook_page',
+				'alias'       => 'Portada',
+				'remote_id'   => '1001',
+				'remote_name' => 'Diario Voceador',
+				'credentials' => array( 'access_token' => 'T' ),
+			)
+		);
+		$this->oauth->store_candidates(
+			array(
+				array(
+					'id'           => '1001',
+					'name'         => 'Diario Voceador',
+					'access_token' => 'T1',
+				),
+				array(
+					'id'           => '2002',
+					'name'         => 'Otra Página',
+					'access_token' => 'T2',
+				),
+			)
+		);
+
+		$html = $this->render();
+
+		$this->assertMatchesRegularExpression( '/name="connect\[\]" value="1001" checked/', $html, 'La ya conectada sigue marcada para renovar su token.' );
+		$this->assertMatchesRegularExpression( '/name="connect\[\]" value="2002"\s*\/>/', $html, 'Una Página nueva no se marca sola: conectarla publicaría en ella.' );
+	}
+
 	public function test_render_app_form_warns_when_the_secret_cannot_be_decrypted(): void {
 		// La app se cifra con otra clave: has_secret() sigue siendo true (hay algo guardado),
 		// pero app_secret() no puede descifrarlo, como pasaría si cambiaran las salts del sitio.
