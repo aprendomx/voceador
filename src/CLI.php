@@ -195,7 +195,7 @@ final class CLI {
 				continue;
 			}
 
-			if ( ! in_array( $job->status, array( 'failed', 'skipped', 'rate_limited' ), true ) ) {
+			if ( ! $job->is_retryable() ) {
 				continue;
 			}
 

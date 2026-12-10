@@ -180,4 +180,13 @@ final class Job {
 	public function is_published(): bool {
 		return 'published' === $this->status && null !== $this->remote_id;
 	}
+
+	/**
+	 * Indica si la publicación se puede reintentar (failed, skipped o rate_limited).
+	 *
+	 * @return bool
+	 */
+	public function is_retryable(): bool {
+		return in_array( $this->status, array( 'failed', 'skipped', 'rate_limited' ), true );
+	}
 }

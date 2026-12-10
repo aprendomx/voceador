@@ -226,6 +226,17 @@ final class JobRepository {
 	}
 
 	/**
+	 * Cambia el origen del trabajo (por ejemplo, a `manual` cuando la redacción lo reintenta).
+	 *
+	 * @param int    $id     Id.
+	 * @param string $source Origen: auto, manual, cli o test.
+	 * @return bool true salvo error de consulta.
+	 */
+	public function set_source( int $id, string $source ): bool {
+		return $this->set( $id, array( 'source' => $source ) );
+	}
+
+	/**
 	 * Marca el trabajo como omitido.
 	 *
 	 * @param int    $id     Id.

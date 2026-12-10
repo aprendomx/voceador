@@ -28,6 +28,7 @@ final class Plugin {
 		TokenManager::class,
 		Admin\ConnectionsPage::class,
 		EditorIntegration::class,
+		Rest\PostsController::class,
 	);
 
 	/**
@@ -225,6 +226,10 @@ final class Plugin {
 
 		$this->factories[ EditorIntegration::class ] = static function ( Plugin $c ): EditorIntegration {
 			return new EditorIntegration( $c->get( Settings::class ), $c->get( ChannelRepository::class ) );
+		};
+
+		$this->factories[ Rest\PostsController::class ] = static function ( Plugin $c ): Rest\PostsController {
+			return new Rest\PostsController( $c->get( Preview::class ), $c->get( JobRepository::class ), $c->get( Queue::class ), $c->get( Publisher::class ), $c->get( ChannelRepository::class ), $c->get( EditorIntegration::class ) );
 		};
 
 		$this->factories[ OAuth\Facebook::class ] = static function ( Plugin $c ): OAuth\Facebook {

@@ -43,6 +43,8 @@ tests_add_filter(
 				remove_action( 'transition_post_status', array( $trigger, 'on_transition' ), 20 );
 				remove_action( 'wp_after_insert_post', array( $trigger, 'on_after_insert' ), 20 );
 				remove_action( 'shutdown', array( $trigger, 'flush_pending' ) );
+				// Las rutas REST las registra cada test que las necesita.
+				remove_action( 'rest_api_init', array( $plugin->get( \Voceador\Rest\PostsController::class ), 'register_routes' ) );
 				// Las metas del editor las registra cada test que las necesita.
 				remove_action( 'init', array( $plugin->get( \Voceador\EditorIntegration::class ), 'register_meta' ), 20 );
 			},
