@@ -318,7 +318,9 @@ final class ConnectionsPage implements Registrable {
 			// un alias que en realidad es el nombre de la Página.
 			$alias = null !== $existing ? $existing->alias : $name;
 
-			echo '<tr><td><input type="checkbox" name="connect[]" value="' . esc_attr( $id ) . '" checked /></td>';
+			// Solo se pre-marcan las ya conectadas (para renovar su token): marcar una Página
+			// nueva por defecto haría que Voceador empezara a publicar en ella sin querer.
+			echo '<tr><td><input type="checkbox" name="connect[]" value="' . esc_attr( $id ) . '"' . ( null !== $existing ? ' checked' : '' ) . ' /></td>';
 			echo '<td>' . esc_html( $name ) . '<br /><code>' . esc_html( $id ) . '</code>';
 			if ( null !== $existing ) {
 				echo '<br /><span class="description">' . esc_html__( 'Ya conectada: se actualizará el token.', 'voceador' ) . '</span>';
