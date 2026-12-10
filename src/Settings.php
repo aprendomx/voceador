@@ -31,7 +31,10 @@ final class Settings {
 		$defaults = array(
 			'graph_version' => 'v26.0',
 			'rules'         => array(
+				'enabled'    => true,
 				'post_types' => array( 'post' ),
+				'include'    => array(),
+				'exclude'    => array(),
 			),
 			'templates'     => array(
 				'caption'         => "{title}\n\n{excerpt}",
