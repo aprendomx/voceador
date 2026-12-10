@@ -228,7 +228,7 @@ class EditorIntegrationTest extends WP_UnitTestCase {
 		);
 		$this->editor->save_meta_box( $post_id );
 
-		$this->assertSame( "Hola mundo\nlinea", get_post_meta( $post_id, EditorIntegration::META_MESSAGE, true ) );
+		$this->assertSame( "Hola <b>mundo</b>\nlinea", get_post_meta( $post_id, EditorIntegration::META_MESSAGE, true ), 'Crudo como en el editor de bloques: Templates lo limpia al publicar.' );
 		$this->assertTrue( (bool) get_post_meta( $post_id, Rules::META_SKIP, true ) );
 		$this->assertSame( array( $b, $a ), get_post_meta( $post_id, Rules::META_CHANNELS, true ) );
 
@@ -244,6 +244,17 @@ class EditorIntegrationTest extends WP_UnitTestCase {
 		$this->assertFalse( (bool) get_post_meta( $post_id, Rules::META_SKIP, true ) );
 		$this->assertSame( array(), (array) get_post_meta( $post_id, Rules::META_CHANNELS, true ) );
 
+		$_POST = array();
+	}
+
+	public function test_save_meta_box_keeps_message_like_the_block_editor(): void {
+		$post_id = self::factory()->post->create();
+		$this->editor_user();
+
+		$this->submit( array( 'voceador_message' => wp_slash( "50%de descuento\ta < b \\o/\x07\nsegunda línea" ) ) );
+		$this->editor->save_meta_box( $post_id );
+
+		$this->assertSame( "50%de descuento\ta < b \\o/\nsegunda línea", get_post_meta( $post_id, EditorIntegration::META_MESSAGE, true ) );
 		$_POST = array();
 	}
 

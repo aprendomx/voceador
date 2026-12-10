@@ -271,11 +271,14 @@ final class EditorIntegration implements Registrable {
 			return;
 		}
 
-		$message = isset( $_POST['voceador_message'] ) ? trim( sanitize_textarea_field( wp_unslash( (string) $_POST['voceador_message'] ) ) ) : '';
+		// Crudo como desde el editor de bloques (REST): Templates::clean() lo limpia al publicar y
+		// la vista previa coincide. sanitize_textarea_field() quitaría, p. ej., el "%de" de "50%de".
+		$message = isset( $_POST['voceador_message'] ) ? trim( PostContext::raw_text( wp_unslash( (string) $_POST['voceador_message'] ) ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- PostContext::raw_text() quita UTF-8 inválido y caracteres de control; se escapa al mostrarse.
 		if ( '' === $message ) {
 			delete_post_meta( $post_id, self::META_MESSAGE );
 		} else {
-			update_post_meta( $post_id, self::META_MESSAGE, $message );
+			// update_post_meta() quita barras: se añaden para conservar las del usuario.
+			update_post_meta( $post_id, self::META_MESSAGE, wp_slash( $message ) );
 		}
 
 		if ( ! empty( $_POST['voceador_skip'] ) ) {

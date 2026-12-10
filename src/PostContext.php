@@ -120,10 +120,13 @@ final class PostContext {
 	/**
 	 * Texto crudo sin UTF-8 inválido ni caracteres de control (salvo tabulador y saltos de línea).
 	 *
+	 * Lo usa también la meta box clásica al guardar el texto social, para que quede igual que
+	 * desde el editor de bloques (y que en la vista previa).
+	 *
 	 * @param string $text Texto.
 	 * @return string
 	 */
-	private static function raw_text( string $text ): string {
+	public static function raw_text( string $text ): string {
 		$text = wp_check_invalid_utf8( $text, true );
 
 		return (string) preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $text );
