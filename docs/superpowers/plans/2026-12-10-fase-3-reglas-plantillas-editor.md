@@ -93,7 +93,7 @@ Spike sin código de producto: decide el alcance de la Task 7.
   - `Templates::comment( Channel $channel, \WP_Post $post, ?PostContext $ctx = null ): string`
   - `Templates::was_truncated( Channel $channel, string $untruncated ): bool` — para el aviso `truncated`.
   - `Templates::raw_caption( Channel $channel, \WP_Post $post, ?PostContext $ctx = null ): string` y `raw_comment(...)` — texto tras filtros y antes de `limit()` (para medir el recorte).
-  - `Templates::PLACEHOLDERS` — `const array` marcador => descripción traducible corta (la usa la ayuda de Ajustes).
+  - `Templates::placeholders(): array` — marcador => descripción traducible corta con `__()` (la usa la ayuda de Ajustes).
 
 - [ ] **Step 1: Tests** en `TemplatesTest`:
   - `test_default_caption_is_title_and_social_message_falling_back_to_excerpt` (sin meta: `"Título\n\nExtracto"`; con `_voceador_message_fb="Hola"`: `"Título\n\nHola"`).
@@ -293,7 +293,7 @@ Comportamiento (spec 5.4): texto social con contador y aviso si supera el `max_l
 - Test: `tests/phpunit/SettingsPageTest.php`
 
 **Interfaces:**
-- Consumes: `Settings`, `ChannelRepository::update( $id, array( 'settings' => … ) )`, `Templates::PLACEHOLDERS`, ruta `preview` con `form`.
+- Consumes: `Settings`, `ChannelRepository::update( $id, array( 'settings' => … ) )`, `Templates::placeholders()`, ruta `preview` con `form`.
 - Produces:
   - `Admin\SettingsPage implements Registrable`, submenú `voceador-settings` bajo `Admin\ConnectionsPage::SLUG`, capacidad `voceador_manage`, guardado por `admin-post.php?action=voceador_save_settings` con nonce.
   - `SettingsPage::sanitize_general( array $input ): array` → árbol parcial `{ rules: {post_types, include, exclude}, templates: {caption, comment, social_fallback, utm, max_length}, execution: {comment_enabled} }`.
