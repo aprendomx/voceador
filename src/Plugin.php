@@ -225,7 +225,7 @@ final class Plugin {
 		};
 
 		$this->factories[ EditorIntegration::class ] = static function ( Plugin $c ): EditorIntegration {
-			return new EditorIntegration( $c->get( Settings::class ), $c->get( ChannelRepository::class ) );
+			return new EditorIntegration( $c->get( Settings::class ), $c->get( ChannelRepository::class ), $c->get( Rules::class ) );
 		};
 
 		$this->factories[ Rest\PostsController::class ] = static function ( Plugin $c ): Rest\PostsController {

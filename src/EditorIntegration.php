@@ -23,14 +23,27 @@ final class EditorIntegration implements Registrable {
 	public const SCRIPT_HANDLE = 'voceador-editor-panel';
 
 	/**
+	 * Handle del script de la meta box del editor clásico.
+	 */
+	public const CLASSIC_HANDLE = 'voceador-classic-box';
+
+	/**
+	 * Acción y campo del nonce de la meta box.
+	 */
+	public const NONCE_ACTION = 'voceador_meta_box';
+	public const NONCE_FIELD  = 'voceador_meta_box_nonce';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Settings          $settings Ajustes.
 	 * @param ChannelRepository $channels Canales.
+	 * @param Rules             $rules    Reglas de canales.
 	 */
 	public function __construct(
 		private Settings $settings,
-		private ChannelRepository $channels
+		private ChannelRepository $channels,
+		private Rules $rules
 	) {}
 
 	/**
@@ -39,6 +52,9 @@ final class EditorIntegration implements Registrable {
 	public function register_hooks(): void {
 		add_action( 'init', array( $this, 'register_meta' ), 20 );
 		add_action( 'enqueue_block_editor_assets', array( $this, 'enqueue_block_assets' ) );
+		add_action( 'add_meta_boxes', array( $this, 'add_meta_box' ), 10, 2 );
+		add_action( 'save_post', array( $this, 'save_meta_box' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_classic_assets' ) );
 	}
 
 	/**
@@ -137,6 +153,19 @@ final class EditorIntegration implements Registrable {
 		wp_enqueue_style( self::SCRIPT_HANDLE, $url . 'assets/css/editor.css', array( 'wp-components' ), VOCEADOR_VERSION );
 		wp_set_script_translations( self::SCRIPT_HANDLE, 'voceador', VOCEADOR_DIR . '/languages' );
 
+		$data = $this->script_data( $post, $type );
+
+		wp_add_inline_script( self::SCRIPT_HANDLE, 'window.voceadorEditor = ' . wp_json_encode( $data ) . ';', 'before' );
+	}
+
+	/**
+	 * Datos en línea (`voceadorEditor`) comunes al panel de bloques y a la meta box.
+	 *
+	 * @param \WP_Post|null $post Post en edición.
+	 * @param string        $type Tipo de contenido.
+	 * @return array<string,mixed>
+	 */
+	private function script_data( ?\WP_Post $post, string $type ): array {
 		$taxonomies = array();
 		foreach ( get_object_taxonomies( $type, 'objects' ) as $taxonomy ) {
 			if ( ! $taxonomy->show_in_rest ) {
@@ -148,14 +177,130 @@ final class EditorIntegration implements Registrable {
 			);
 		}
 
-		$data = array(
+		return array(
 			'postId'       => null !== $post ? (int) $post->ID : 0,
 			'taxonomies'   => $taxonomies,
 			'pollInterval' => 10000,
 			'pollMax'      => 300000,
 			'debounce'     => 800,
 		);
+	}
 
-		wp_add_inline_script( self::SCRIPT_HANDLE, 'window.voceadorEditor = ' . wp_json_encode( $data ) . ';', 'before' );
+	/**
+	 * Indica si el post se edita con el editor clásico y es de un tipo con panel.
+	 *
+	 * @param \WP_Post|null $post Post.
+	 */
+	private function uses_classic_box( ?\WP_Post $post ): bool {
+		if ( null === $post || ! in_array( $post->post_type, $this->post_types(), true ) ) {
+			return false;
+		}
+
+		return ! use_block_editor_for_post( $post );
+	}
+
+	/**
+	 * Registra la meta box "Redes" cuando no se usa el editor de bloques.
+	 *
+	 * @param string        $post_type Tipo de contenido.
+	 * @param \WP_Post|null $post      Post.
+	 */
+	public function add_meta_box( string $post_type = '', $post = null ): void {
+		if ( ! $post instanceof \WP_Post || ! $this->uses_classic_box( $post ) ) {
+			return;
+		}
+
+		\add_meta_box( 'voceador_redes', __( 'Redes', 'voceador' ), array( $this, 'render_meta_box' ), $post_type, 'side', 'default' );
+	}
+
+	/**
+	 * Pinta la meta box.
+	 *
+	 * @param \WP_Post $post Post.
+	 */
+	public function render_meta_box( \WP_Post $post ): void {
+		$locked   = $this->is_locked( $post->ID );
+		$disabled = $locked ? ' disabled' : '';
+		$saved    = array_map( 'intval', (array) get_post_meta( $post->ID, Rules::META_CHANNELS, true ) );
+		$saved    = array_filter( $saved );
+		if ( array() === $saved ) {
+			$saved = array_map( static fn( Channels\Channel $channel ): int => $channel->id, $this->rules->channels_for( $post ) );
+		}
+
+		wp_nonce_field( self::NONCE_ACTION, self::NONCE_FIELD );
+		echo '<div id="voceador-classic-box" class="voceador-classic-box">';
+
+		if ( $locked ) {
+			echo '<p class="voceador-panel__locked">' . esc_html__( 'Ya se publicó en redes; los cambios aquí no se vuelven a publicar', 'voceador' ) . '</p>';
+		}
+
+		echo '<p><label for="voceador_message"><strong>' . esc_html__( 'Texto social', 'voceador' ) . '</strong></label>';
+		echo '<textarea id="voceador_message" name="voceador_message" rows="4" class="widefat"' . esc_attr( $disabled ) . '>' . esc_textarea( (string) get_post_meta( $post->ID, self::META_MESSAGE, true ) ) . '</textarea></p>';
+
+		echo '<p><label><input type="checkbox" id="voceador_skip" name="voceador_skip" value="1"' . checked( (bool) get_post_meta( $post->ID, Rules::META_SKIP, true ), true, false ) . esc_attr( $disabled ) . ' /> ' . esc_html__( 'No publicar en redes', 'voceador' ) . '</label></p>';
+
+		echo '<fieldset class="voceador-panel__channels"><legend><strong>' . esc_html__( 'Canales', 'voceador' ) . '</strong></legend>';
+		foreach ( $this->channels->active() as $channel ) {
+			echo '<label style="display:block"><input type="checkbox" name="voceador_channels[]" value="' . esc_attr( (string) $channel->id ) . '"' . checked( in_array( $channel->id, $saved, true ), true, false ) . esc_attr( $disabled ) . ' /> ' . esc_html( $channel->alias ) . '</label>';
+		}
+		echo '</fieldset>';
+
+		echo '<div id="voceador-classic-preview" aria-live="polite"></div>';
+		echo '<div id="voceador-classic-status" aria-live="polite"></div>';
+		echo '</div>';
+	}
+
+	/**
+	 * Guarda los campos de la meta box.
+	 *
+	 * @param int $post_id Id del post.
+	 */
+	public function save_meta_box( int $post_id ): void {
+		if ( ! isset( $_POST[ self::NONCE_FIELD ] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( (string) $_POST[ self::NONCE_FIELD ] ) ), self::NONCE_ACTION ) ) {
+			return;
+		}
+		if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_autosave( $post_id ) || wp_is_post_revision( $post_id ) ) {
+			return;
+		}
+		if ( ! current_user_can( 'edit_post', $post_id ) || $this->is_locked( $post_id ) ) {
+			return;
+		}
+
+		$message = isset( $_POST['voceador_message'] ) ? trim( sanitize_textarea_field( wp_unslash( (string) $_POST['voceador_message'] ) ) ) : '';
+		if ( '' === $message ) {
+			delete_post_meta( $post_id, self::META_MESSAGE );
+		} else {
+			update_post_meta( $post_id, self::META_MESSAGE, $message );
+		}
+
+		if ( ! empty( $_POST['voceador_skip'] ) ) {
+			update_post_meta( $post_id, Rules::META_SKIP, true );
+		} else {
+			delete_post_meta( $post_id, Rules::META_SKIP );
+		}
+
+		$existing = array_map( static fn( Channels\Channel $channel ): int => $channel->id, $this->channels->all() );
+		$posted   = isset( $_POST['voceador_channels'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['voceador_channels'] ) ) : array();
+		$ids      = array_values( array_unique( array_filter( $posted, static fn( int $id ): bool => in_array( $id, $existing, true ) ) ) );
+		update_post_meta( $post_id, Rules::META_CHANNELS, $ids );
+	}
+
+	/**
+	 * Encola el script de la meta box en la pantalla del editor clásico.
+	 *
+	 * @param string $hook Pantalla de administración.
+	 */
+	public function enqueue_classic_assets( string $hook ): void {
+		if ( ! in_array( $hook, array( 'post.php', 'post-new.php' ), true ) || ! $this->uses_classic_box( get_post() ) ) {
+			return;
+		}
+
+		$post = get_post();
+		$url  = plugin_dir_url( VOCEADOR_FILE );
+
+		wp_enqueue_script( self::CLASSIC_HANDLE, $url . 'assets/js/classic-box.js', array( 'wp-api-fetch', 'wp-i18n' ), VOCEADOR_VERSION, true );
+		wp_set_script_translations( self::CLASSIC_HANDLE, 'voceador', VOCEADOR_DIR . '/languages' );
+		wp_add_inline_script( self::CLASSIC_HANDLE, 'window.voceadorEditor = ' . wp_json_encode( $this->script_data( $post, $post->post_type ) ) . ';', 'before' );
+		wp_enqueue_style( self::SCRIPT_HANDLE, $url . 'assets/css/editor.css', array(), VOCEADOR_VERSION );
 	}
 }

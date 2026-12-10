@@ -23,7 +23,7 @@ class EditorIntegrationTest extends WP_UnitTestCase {
 		delete_option( VOCEADOR_PREFIX . Settings::OPTION );
 		$this->settings = new Settings();
 		$this->channels = new ChannelRepository( $wpdb, new Schema( $wpdb ), new Crypto( str_repeat( 'k', SODIUM_CRYPTO_SECRETBOX_KEYBYTES ) ) );
-		$this->editor   = new EditorIntegration( $this->settings, $this->channels );
+		$this->editor   = new EditorIntegration( $this->settings, $this->channels, new Rules( $this->channels, $this->settings ) );
 	}
 
 	public function tear_down(): void {
@@ -132,5 +132,178 @@ class EditorIntegrationTest extends WP_UnitTestCase {
 		set_current_screen( 'front' );
 		$wp_scripts = null;
 		$wp_styles  = null;
+	}
+
+	private function make_channel( string $alias ): int {
+		return $this->channels->insert(
+			array(
+				'type'      => 'facebook_page',
+				'alias'     => $alias,
+				'remote_id' => $alias,
+			)
+		);
+	}
+
+	private function editor_user(): int {
+		$user_id = self::factory()->user->create( array( 'role' => 'editor' ) );
+		wp_set_current_user( $user_id );
+		return $user_id;
+	}
+
+	/**
+	 * Simula el envío del formulario del editor clásico.
+	 *
+	 * @param array<string,mixed> $fields Campos.
+	 */
+	private function submit( array $fields, bool $nonce = true ): void {
+		$_POST = $fields;
+		if ( $nonce ) {
+			$_POST['voceador_meta_box_nonce'] = wp_create_nonce( 'voceador_meta_box' );
+		}
+	}
+
+	public function test_save_meta_box_requires_nonce_and_capability(): void {
+		$channel = $this->make_channel( 'A' );
+		$post_id = self::factory()->post->create();
+		$fields  = array(
+			'voceador_message'  => 'Hola',
+			'voceador_skip'     => '1',
+			'voceador_channels' => array( (string) $channel ),
+		);
+
+		$this->editor_user();
+		$this->submit( $fields, false );
+		$this->editor->save_meta_box( $post_id );
+		$this->assertSame( '', get_post_meta( $post_id, EditorIntegration::META_MESSAGE, true ) );
+
+		$_POST['voceador_meta_box_nonce'] = 'mala';
+		$this->editor->save_meta_box( $post_id );
+		$this->assertSame( '', get_post_meta( $post_id, EditorIntegration::META_MESSAGE, true ) );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+		$this->submit( $fields );
+		$this->editor->save_meta_box( $post_id );
+		$this->assertSame( '', get_post_meta( $post_id, EditorIntegration::META_MESSAGE, true ) );
+		$this->assertSame( '', get_post_meta( $post_id, Rules::META_SKIP, true ) );
+
+		$_POST = array();
+	}
+
+	public function test_save_meta_box_ignored_when_locked(): void {
+		$channel = $this->make_channel( 'A' );
+		$post_id = self::factory()->post->create();
+		update_post_meta( $post_id, Trigger::META_FIRST_PUBLISHED, '2026-12-10 10:00:00' );
+		update_post_meta( $post_id, EditorIntegration::META_MESSAGE, 'Original' );
+
+		$this->editor_user();
+		$this->submit(
+			array(
+				'voceador_message'  => 'Cambio',
+				'voceador_skip'     => '1',
+				'voceador_channels' => array( (string) $channel ),
+			)
+		);
+		$this->editor->save_meta_box( $post_id );
+
+		$this->assertSame( 'Original', get_post_meta( $post_id, EditorIntegration::META_MESSAGE, true ) );
+		$this->assertSame( '', get_post_meta( $post_id, Rules::META_SKIP, true ) );
+		$this->assertSame( '', get_post_meta( $post_id, Rules::META_CHANNELS, true ) );
+
+		$_POST = array();
+	}
+
+	public function test_save_meta_box_stores_message_skip_and_channels(): void {
+		$a       = $this->make_channel( 'A' );
+		$b       = $this->make_channel( 'B' );
+		$post_id = self::factory()->post->create();
+		$this->editor_user();
+
+		$this->submit(
+			array(
+				'voceador_message'  => "  Hola <b>mundo</b>\nlinea  ",
+				'voceador_skip'     => '1',
+				'voceador_channels' => array( (string) $b, '999999', 'abc', (string) $a ),
+			)
+		);
+		$this->editor->save_meta_box( $post_id );
+
+		$this->assertSame( "Hola mundo\nlinea", get_post_meta( $post_id, EditorIntegration::META_MESSAGE, true ) );
+		$this->assertTrue( (bool) get_post_meta( $post_id, Rules::META_SKIP, true ) );
+		$this->assertSame( array( $b, $a ), get_post_meta( $post_id, Rules::META_CHANNELS, true ) );
+
+		// Sin casillas marcadas: se siguen las reglas (lista vacía) y skip se limpia.
+		$this->submit( array( 'voceador_message' => '' ) );
+		$this->editor->save_meta_box( $post_id );
+		$this->assertSame( '', get_post_meta( $post_id, EditorIntegration::META_MESSAGE, true ) );
+		$this->assertFalse( (bool) get_post_meta( $post_id, Rules::META_SKIP, true ) );
+		$this->assertSame( array(), (array) get_post_meta( $post_id, Rules::META_CHANNELS, true ) );
+
+		$_POST = array();
+	}
+
+	public function test_save_meta_box_ignores_autosave_and_revisions(): void {
+		$post_id = self::factory()->post->create();
+		$rev_id  = wp_save_post_revision( $post_id );
+		$this->editor_user();
+		$this->submit( array( 'voceador_message' => 'Hola' ) );
+
+		if ( $rev_id ) {
+			$this->editor->save_meta_box( (int) $rev_id );
+			$this->assertSame( '', get_post_meta( $rev_id, EditorIntegration::META_MESSAGE, true ) );
+		}
+
+		$_POST = array();
+	}
+
+	public function test_meta_box_added_only_when_block_editor_is_off(): void {
+		global $wp_meta_boxes;
+		require_once ABSPATH . 'wp-admin/includes/post.php';
+		$this->settings->update( array( 'rules' => array( 'post_types' => array( 'post' ) ) ) );
+		$post = self::factory()->post->create_and_get();
+
+		$wp_meta_boxes = array();
+		add_filter( 'use_block_editor_for_post', '__return_true' );
+		$this->editor->add_meta_box( 'post', $post );
+		$this->assertArrayNotHasKey( 'voceador_redes', $wp_meta_boxes['post']['side']['default'] ?? array() );
+		remove_filter( 'use_block_editor_for_post', '__return_true' );
+
+		add_filter( 'use_block_editor_for_post', '__return_false' );
+		$this->editor->add_meta_box( 'post', $post );
+		$this->assertArrayHasKey( 'voceador_redes', $wp_meta_boxes['post']['side']['default'] );
+
+		$wp_meta_boxes = array();
+		$page          = self::factory()->post->create_and_get( array( 'post_type' => 'page' ) );
+		$this->editor->add_meta_box( 'page', $page );
+		$this->assertEmpty( $wp_meta_boxes );
+		remove_filter( 'use_block_editor_for_post', '__return_false' );
+	}
+
+	public function test_render_meta_box_uses_saved_or_rule_channels_and_locks(): void {
+		$a       = $this->make_channel( 'Canal A' );
+		$b       = $this->make_channel( 'Canal B' );
+		$post_id = self::factory()->post->create();
+		$post    = get_post( $post_id );
+
+		ob_start();
+		$this->editor->render_meta_box( $post );
+		$html = ob_get_clean();
+		// Sin selección guardada, marca los canales que eligen las reglas.
+		$this->assertMatchesRegularExpression( '/value="' . $a . '"[^>]*checked/', $html );
+		$this->assertStringContainsString( 'voceador_meta_box_nonce', $html );
+		$this->assertStringNotContainsString( 'disabled', $html );
+
+		update_post_meta( $post_id, Rules::META_CHANNELS, array( $b ) );
+		ob_start();
+		$this->editor->render_meta_box( $post );
+		$html = ob_get_clean();
+		$this->assertDoesNotMatchRegularExpression( '/value="' . $a . '"[^>]*checked/', $html );
+		$this->assertMatchesRegularExpression( '/value="' . $b . '"[^>]*checked/', $html );
+
+		update_post_meta( $post_id, Trigger::META_FIRST_PUBLISHED, '2026-12-10 10:00:00' );
+		ob_start();
+		$this->editor->render_meta_box( $post );
+		$html = ob_get_clean();
+		$this->assertStringContainsString( 'Ya se publicó en redes; los cambios aquí no se vuelven a publicar', $html );
+		$this->assertStringContainsString( 'disabled', $html );
 	}
 }

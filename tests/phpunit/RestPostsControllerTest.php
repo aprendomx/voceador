@@ -51,7 +51,7 @@ class RestPostsControllerTest extends WP_UnitTestCase {
 		$queue          = new Queue( $this->jobs, $logger );
 		$publisher      = new Publisher( $this->jobs, $this->channels, $registry, new Templates( $settings ), $settings, $logger, $queue, new Rules( $this->channels, $settings ) );
 
-		$controller = new PostsController( new Preview( $settings, $this->channels, $registry ), $this->jobs, $queue, $publisher, $this->channels, new EditorIntegration( $settings, $this->channels ) );
+		$controller = new PostsController( new Preview( $settings, $this->channels, $registry ), $this->jobs, $queue, $publisher, $this->channels, new EditorIntegration( $settings, $this->channels, new Rules( $this->channels, $settings ) ) );
 
 		$wp_rest_server = new WP_REST_Server();
 		add_action( 'rest_api_init', array( $controller, 'register_routes' ) );
