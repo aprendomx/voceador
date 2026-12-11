@@ -59,8 +59,10 @@ jobs:
         run: |
           npx wp-env run cli wp plugin activate voceador
           npx wp-env run cli wp eval 'do_action("init");'
+          DB_VERSION="$(npx wp-env run cli wp eval 'echo \Voceador\Schema::DB_VERSION;')"
+          test -n "$DB_VERSION"
           test "$(npx wp-env run cli wp db query "SHOW TABLES LIKE '%voceador%'" --skip-column-names | grep -c voceador)" -eq 3
-          test "$(npx wp-env run cli wp option get voceador_db_version)" = "2"
+          test "$(npx wp-env run cli wp option get voceador_db_version)" = "$DB_VERSION"
           npx wp-env run cli wp cap list administrator | grep -q '^voceador_manage$'
           npx wp-env run cli wp voceador status
           npx wp-env run cli wp voceador channels check
@@ -68,7 +70,7 @@ jobs:
           npx wp-env run cli wp option update voceador_db_version 1
           npx wp-env run cli wp db query "ALTER TABLE wp_voceador_channels ADD KEY type (type)"
           npx wp-env run cli wp eval 'do_action("init");'
-          test "$(npx wp-env run cli wp option get voceador_db_version)" = "2"
+          test "$(npx wp-env run cli wp option get voceador_db_version)" = "$DB_VERSION"
           test -z "$(npx wp-env run cli wp db query "SHOW INDEX FROM wp_voceador_channels WHERE Key_name='type'" --skip-column-names)"
           npx wp-env run cli wp plugin deactivate voceador
           npx wp-env run cli wp plugin uninstall voceador --skip-delete
