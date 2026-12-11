@@ -222,6 +222,26 @@ class FacebookPageAdapterTest extends WP_UnitTestCase {
 		$this->assertSame( 'permission', $result->get_error_code() );
 	}
 
+	public function test_update_text_posts_message_to_remote_id(): void {
+		$this->responses[] = GraphResponses::ok( array( 'success' => true ) );
+		$result            = $this->adapter->update_text( $this->channel(), '1001_777', 'Texto nuevo' );
+		$this->assertSame( '1001_777', $result->id );
+		$this->assertStringEndsWith( '/1001_777', $this->requests[0]['url'] );
+		$this->assertSame( 'POST', $this->requests[0]['args']['method'] );
+		$this->assertSame( array( 'message' => 'Texto nuevo' ), $this->requests[0]['args']['body'] );
+	}
+
+	public function test_update_comment_posts_message_to_comment_id(): void {
+		$this->responses[] = GraphResponses::ok( array( 'success' => true ) );
+		$result            = $this->adapter->update_comment( $this->channel(), '1001_777_5', 'Comentario nuevo' );
+		$this->assertSame( '1001_777_5', $result->id );
+		$this->assertStringEndsWith( '/1001_777_5', $this->requests[0]['url'] );
+		$this->assertSame( array( 'message' => 'Comentario nuevo' ), $this->requests[0]['args']['body'] );
+
+		$this->responses[] = GraphResponses::error( 403, 200, 'Permissions error' );
+		$this->assertSame( 'permission', $this->adapter->update_comment( $this->channel(), '1001_777_5', 'x' )->get_error_code() );
+	}
+
 	public function test_comment_and_status(): void {
 		$this->responses[] = GraphResponses::ok( array( 'id' => '1001_777_1' ) );
 		$result            = $this->adapter->comment( $this->channel(), '1001_777', 'Enlace: https://x' );

@@ -111,7 +111,7 @@ final class TokenManager implements Registrable {
 
 			++$result['checked'];
 			$report = $this->check( $channel );
-			$health = $this->health_from( $report );
+			$health = $report->to_array();
 
 			if ( $report->valid ) {
 				// Se actualiza la salud sin tocar el estado: reactivar es cosa del reconectado.
@@ -182,22 +182,5 @@ final class TokenManager implements Registrable {
 			: __( 'Token válido.', 'voceador' );
 
 		return new HealthReport( true, $message, $scopes, $missing, $expires, $data );
-	}
-
-	/**
-	 * Convierte el informe en el array que se guarda en channels.health.
-	 *
-	 * @param HealthReport $report Informe.
-	 * @return array
-	 */
-	private function health_from( HealthReport $report ): array {
-		return array(
-			'valid'          => $report->valid,
-			'message'        => $report->message,
-			'scopes'         => $report->scopes,
-			'missing_scopes' => $report->missing_scopes,
-			'expires_at'     => $report->expires_at,
-			'type'           => (string) ( $report->raw['type'] ?? '' ),
-		);
 	}
 }

@@ -92,4 +92,33 @@ class SettingsTest extends WP_UnitTestCase {
 		$this->settings->update( array( 'rules' => array( 'post_types' => array() ) ) );
 		$this->assertSame( array(), $this->settings->get( 'rules.post_types' ) );
 	}
+
+	public function test_with_site_overrides_merges_without_saving(): void {
+		$this->settings->update(
+			array(
+				'templates' => array( 'comment' => 'Guardado' ),
+				'rules'     => array( 'post_types' => array( 'post', 'page' ) ),
+			)
+		);
+		$before = get_option( VOCEADOR_PREFIX . Settings::OPTION );
+
+		$copy = $this->settings->with_site_overrides(
+			array(
+				'templates' => array( 'caption' => 'X {title}' ),
+				'rules'     => array( 'post_types' => array( 'page' ) ),
+			)
+		);
+
+		$this->assertSame( 'X {title}', $copy->get( 'templates.caption' ) );
+		$this->assertSame( 'Guardado', $copy->get( 'templates.comment' ), 'Los mapas se fusionan.' );
+		$this->assertSame( array( 'page' ), $copy->get( 'rules.post_types' ), 'Las listas se reemplazan.' );
+		$this->assertSame( 'Canal', $copy->get( 'templates.caption', array( 'templates' => array( 'caption' => 'Canal' ) ) ), 'El canal sigue mandando.' );
+		$this->assertSame( "{title}\n\n{social_message}", $this->settings->get( 'templates.caption' ), 'El original no cambia.' );
+		$this->assertSame( $before, get_option( VOCEADOR_PREFIX . Settings::OPTION ) );
+
+		// Guardar desde la copia no persiste los valores sin guardar.
+		$copy->update( array( 'templates' => array( 'utm' => 'a=b' ) ) );
+		$this->assertSame( "{title}\n\n{social_message}", ( new Settings() )->get( 'templates.caption' ) );
+		$this->assertSame( 'a=b', ( new Settings() )->get( 'templates.utm' ) );
+	}
 }

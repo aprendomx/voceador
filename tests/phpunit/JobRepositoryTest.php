@@ -66,6 +66,18 @@ class JobRepositoryTest extends WP_UnitTestCase {
 		$this->assertSame( 2, $this->repo->find( $id )->attempts );
 	}
 
+	public function test_mark_remote_edited_keeps_status(): void {
+		$id = $this->repo->create_if_absent( 16, 1 );
+		$this->repo->claim( $id );
+		$this->repo->mark_published( $id, '1001_1', 'https://x', false );
+		$this->assertNull( $this->repo->find( $id )->remote_edited_at );
+
+		$this->assertTrue( $this->repo->mark_remote_edited( $id ) );
+		$job = $this->repo->find( $id );
+		$this->assertNotNull( $job->remote_edited_at );
+		$this->assertSame( 'published', $job->status );
+	}
+
 	public function test_mark_published_and_comment_lifecycle(): void {
 		$id = $this->repo->create_if_absent( 15, 1 );
 		$this->repo->claim( $id );

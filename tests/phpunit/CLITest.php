@@ -15,11 +15,14 @@ use Voceador\Logger;
 use Voceador\OAuth\Facebook;
 use Voceador\Publisher;
 use Voceador\Queue;
+use Voceador\Rules;
 use Voceador\Schema;
 use Voceador\Settings;
 use Voceador\Templates;
 use Voceador\Tests\Fixtures\GraphResponses;
 use Voceador\TokenManager;
+
+require_once __DIR__ . '/Fixtures/WpCliStub.php';
 
 class CLITest extends WP_UnitTestCase {
 
@@ -41,7 +44,7 @@ class CLITest extends WP_UnitTestCase {
 		$graph          = new GraphClient( $settings, $logger );
 		$registry       = new ChannelRegistry( array( 'facebook_page' => static fn() => new FacebookPageAdapter( $graph, $settings ) ) );
 		$queue          = new Queue( $jobs, $logger );
-		$publisher      = new Publisher( $jobs, $this->channels, $registry, new Templates( $settings ), $settings, $logger, $queue );
+		$publisher      = new Publisher( $jobs, $this->channels, $registry, new Templates( $settings ), $settings, $logger, $queue, new Rules( $this->channels, $settings ) );
 		$crypto         = new Crypto( str_repeat( 'k', SODIUM_CRYPTO_SECRETBOX_KEYBYTES ) );
 		// La app de Meta se deja sin configurar aquí, como en un sitio recién activado; los
 		// tests que necesitan una app configurada (p. ej. para que TokenManager::check() llegue
@@ -315,7 +318,70 @@ class CLITest extends WP_UnitTestCase {
 		$this->assertSame( 'active', $this->channels->find( $id )->status, 'Informar no pausa.' );
 	}
 
+	public function test_channels_check_accepts_format_json(): void {
+		$this->app->save( '111222333', 'secreto' );
+		$this->responses[] = GraphResponses::ok(
+			array(
+				'id'   => '1001',
+				'name' => 'Mi Página',
+			)
+		);
+		$id                = $this->cli->add_facebook_page( '1001', 'EAAtoken' );
+		$this->responses[] = GraphResponses::ok(
+			array(
+				'data' => array(
+					'app_id'     => '111222333',
+					'is_valid'   => true,
+					'profile_id' => '1001',
+					'expires_at' => 0,
+					'scopes'     => TokenManager::REQUIRED_SCOPES,
+				),
+			)
+		);
+
+		unset( $GLOBALS['voceador_format_items'] );
+		$this->cli->cmd_channels_check( array( (string) $id ), array( 'format' => 'json' ) );
+
+		$this->assertSame( 'json', $GLOBALS['voceador_format_items']['format'] );
+		$this->assertSame( $id, $GLOBALS['voceador_format_items']['items'][0]['channel'] );
+
+		$this->responses[] = GraphResponses::ok(
+			array(
+				'data' => array(
+					'app_id'     => '111222333',
+					'is_valid'   => true,
+					'profile_id' => '1001',
+					'expires_at' => 0,
+					'scopes'     => TokenManager::REQUIRED_SCOPES,
+				),
+			)
+		);
+		$this->cli->cmd_channels_check( array( (string) $id ), array() );
+		$this->assertSame( 'table', $GLOBALS['voceador_format_items']['format'], 'Sin --format se usa table.' );
+	}
+
 	public function test_check_channels_of_a_missing_channel_is_empty(): void {
 		$this->assertSame( array(), $this->cli->check_channels( 999999 ) );
+	}
+
+	public function test_retry_of_skipped_auto_job_is_not_revalidated(): void {
+		$this->responses[] = GraphResponses::ok(
+			array(
+				'id'   => '1001',
+				'name' => 'Mi Página',
+			)
+		);
+		$id                = $this->cli->add_facebook_page( '1001', 'EAAtoken' );
+		$post_id           = self::factory()->post->create( array( 'post_status' => 'publish' ) );
+		( new Settings() )->update( array( 'image' => array( 'no_image' => 'feed' ) ) );
+		update_post_meta( $post_id, Rules::META_SKIP, '1' );
+
+		$jobs   = new JobRepository( $GLOBALS['wpdb'], new Schema( $GLOBALS['wpdb'] ) );
+		$job_id = $jobs->create_if_absent( $post_id, $id, 'auto' );
+		$jobs->mark_skipped( $job_id, 'Ya no corresponde publicar en este canal (No publicar o cambio de reglas).' );
+
+		$this->responses[] = GraphResponses::ok( array( 'id' => '1001_9' ) );
+		$this->assertSame( array( $id => 'published' ), $this->cli->retry( $post_id, null, false, false ) );
+		$this->assertSame( 'published', $jobs->find( $job_id )->status );
 	}
 }

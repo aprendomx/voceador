@@ -23,6 +23,13 @@ final class Settings {
 	public const NETWORK_OPTION = 'network_defaults';
 
 	/**
+	 * Valores sin guardar que se fusionan sobre la capa del sitio (vista previa).
+	 *
+	 * @var array
+	 */
+	private array $site_overrides = array();
+
+	/**
 	 * Valores por defecto.
 	 *
 	 * @return array
@@ -31,12 +38,16 @@ final class Settings {
 		$defaults = array(
 			'graph_version' => 'v26.0',
 			'rules'         => array(
+				'enabled'    => true,
 				'post_types' => array( 'post' ),
+				'include'    => array(),
+				'exclude'    => array(), // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- Clave de ajustes de Voceador (términos cuyas notas no se publican), no un argumento de WP_Query ni de get_terms().
 			),
 			'templates'     => array(
-				'caption'         => "{title}\n\n{excerpt}",
+				'caption'         => "{title}\n\n{social_message}",
 				'comment'         => '{permalink}',
 				'max_length'      => 0,
+				'utm'             => '',
 				'social_fallback' => array( 'message', 'excerpt', 'title' ),
 			),
 			'image'         => array(
@@ -108,12 +119,65 @@ final class Settings {
 	}
 
 	/**
+	 * Copia cuya capa de sitio es la guardada fusionada con `$site`, sin guardar nada.
+	 *
+	 * @param array $site Árbol parcial (por ejemplo, el formulario de Ajustes).
+	 * @return Settings
+	 */
+	public function with_site_overrides( array $site ): Settings {
+		$copy                 = clone $this;
+		$copy->site_overrides = self::merge( $this->site_overrides, $site );
+
+		return $copy;
+	}
+
+	/**
+	 * Quita una ruta de un árbol de ajustes y poda las ramas que quedan vacías.
+	 *
+	 * Sirve para "heredar" en los ajustes propios de un canal: sin la clave, la
+	 * resolución pasa al nivel superior.
+	 *
+	 * @param array  $tree Árbol.
+	 * @param string $path Ruta con puntos ("templates.caption").
+	 * @return array
+	 */
+	public static function without_path( array $tree, string $path ): array {
+		$keys = explode( '.', $path );
+		$key  = array_shift( $keys );
+
+		if ( ! array_key_exists( $key, $tree ) ) {
+			return $tree;
+		}
+
+		if ( array() === $keys ) {
+			unset( $tree[ $key ] );
+			return $tree;
+		}
+
+		if ( ! is_array( $tree[ $key ] ) ) {
+			return $tree;
+		}
+
+		$child = self::without_path( $tree[ $key ], implode( '.', $keys ) );
+		if ( $child === $tree[ $key ] ) {
+			return $tree;
+		}
+		if ( array() === $child ) {
+			unset( $tree[ $key ] );
+		} else {
+			$tree[ $key ] = $child;
+		}
+
+		return $tree;
+	}
+
+	/**
 	 * Guarda ajustes del sitio fusionándolos con los existentes.
 	 *
 	 * @param array $values Árbol parcial.
 	 */
 	public function update( array $values ): void {
-		$current = $this->site();
+		$current = $this->stored_site();
 		$merged  = self::merge( $current, $values );
 
 		if ( false === get_option( VOCEADOR_PREFIX . self::OPTION ) ) {
@@ -143,11 +207,20 @@ final class Settings {
 	}
 
 	/**
-	 * Ajustes guardados en el sitio.
+	 * Capa del sitio: lo guardado más los valores sin guardar de {@see with_site_overrides()}.
 	 *
 	 * @return array
 	 */
 	private function site(): array {
+		return array() === $this->site_overrides ? $this->stored_site() : self::merge( $this->stored_site(), $this->site_overrides );
+	}
+
+	/**
+	 * Ajustes guardados en el sitio.
+	 *
+	 * @return array
+	 */
+	private function stored_site(): array {
 		$stored = get_option( VOCEADOR_PREFIX . self::OPTION, array() );
 
 		return is_array( $stored ) ? $stored : array();

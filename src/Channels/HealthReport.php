@@ -30,4 +30,20 @@ final class HealthReport {
 		public readonly ?string $expires_at = null,
 		public readonly array $raw = array()
 	) {}
+
+	/**
+	 * Forma persistida del informe (channels.health) y mostrada en pantalla.
+	 *
+	 * @return array
+	 */
+	public function to_array(): array {
+		return array(
+			'valid'          => $this->valid,
+			'message'        => $this->message,
+			'scopes'         => $this->scopes,
+			'missing_scopes' => $this->missing_scopes,
+			'expires_at'     => $this->expires_at,
+			'type'           => (string) ( $this->raw['type'] ?? '' ),
+		);
+	}
 }

@@ -160,6 +160,16 @@ final class JobRepository {
 	}
 
 	/**
+	 * Registra que lo ya publicado se corrigió en la red, sin tocar el estado.
+	 *
+	 * @param int $id Id.
+	 * @return bool true salvo error de consulta.
+	 */
+	public function mark_remote_edited( int $id ): bool {
+		return $this->set( $id, array( 'remote_edited_at' => current_time( 'mysql', true ) ) );
+	}
+
+	/**
 	 * Marca el trabajo como fallido.
 	 *
 	 * @param int    $id            Id.
@@ -213,6 +223,17 @@ final class JobRepository {
 				'scheduled_at' => $scheduled_at,
 			)
 		);
+	}
+
+	/**
+	 * Cambia el origen del trabajo (por ejemplo, a `manual` cuando la redacción lo reintenta).
+	 *
+	 * @param int    $id     Id.
+	 * @param string $source Origen: auto, manual, cli o test.
+	 * @return bool true salvo error de consulta.
+	 */
+	public function set_source( int $id, string $source ): bool {
+		return $this->set( $id, array( 'source' => $source ) );
 	}
 
 	/**

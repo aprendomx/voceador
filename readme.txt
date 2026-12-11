@@ -2,9 +2,9 @@
 Contributors: aprendomx
 Tags: social media, autoposting, facebook, news, publishing
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,8 +23,9 @@ When a post is published, Voceador queues one job per connected channel and, for
 
 * Connect one or more Facebook Pages from the WordPress dashboard with a "Connect with Facebook" button (Facebook Login / OAuth, no tokens to copy by hand), or with a Page access token via WP-CLI.
 * A daily health check that pauses a channel and shows a notice when its token stops working.
-* Caption and comment templates with placeholders: `{title}`, `{excerpt}`, `{permalink}`, `{shortlink}`, `{site_name}`, `{author}`, `{category}`, `{categories}`, `{date}` and `{social_message}` with a configurable fallback chain.
-* Routing rules per channel by post type, plus per-post overrides through post meta.
+* A settings screen with general options and per-channel overrides ("Customize" / "Inherit"): rules by post type and include/exclude terms, caption and comment templates, social text fallback, UTM parameters, maximum length and a comment toggle, with a live preview that uses the unsaved values.
+* Caption and comment templates with placeholders: `{title}`, `{excerpt}`, `{permalink}`, `{shortlink}`, `{site_name}`, `{author}`, `{category}`, `{categories}`, `{tags_hashtags}`, `{date}`, `{social_message}`, `{channel_alias}` and `{channel_type}`.
+* A "Social networks" panel in the block editor and a meta box in the classic editor: social text, "Do not publish on social networks", manual channel selection, a per-channel preview with warnings and the status of each channel with retry buttons.
 * A queue that uses Action Scheduler when another plugin provides it and falls back to WP-Cron, with delays, retries and exponential backoff.
 * Error handling per class: temporary errors are retried, rate limits are rescheduled, and authentication or permission errors pause the channel instead of retrying.
 * An activity log in its own table that never records tokens or secrets.
@@ -34,7 +35,7 @@ When a post is published, Voceador queues one job per connected channel and, for
 
 **On the roadmap**
 
-A full settings screen for rules, templates and scheduling, an editor panel for the newsroom, Instagram support with image processing and a link-in-bio page, an onboarding wizard and email notifications.
+Scheduling settings, Instagram support with image processing and a link-in-bio page, an onboarding wizard and email notifications.
 
 **Requirements**
 
@@ -88,6 +89,16 @@ Temporary errors and rate limits are retried automatically with backoff. Authent
 Not yet. Instagram support is on the roadmap and will require a professional (Business or Creator) account.
 
 == Changelog ==
+
+= 0.3.0 =
+* New settings screen: general options and per-channel overrides, rules by post type and include/exclude terms, caption and comment templates, social text fallback, UTM parameters, maximum length, comment toggle and a preview with unsaved values.
+* New "Social networks" panel in the block editor and meta box in the classic editor: social text, "Do not publish on social networks", manual channel selection (with "Back to the rules"), per-channel preview with warnings and status with retry buttons.
+* "Update on Facebook" edits the text and the comment of an already published Facebook post.
+* After the first publication the panel is locked: later changes there are not published again.
+* New placeholders `{tags_hashtags}`, `{channel_alias}` and `{channel_type}`.
+* The rules are evaluated on `wp_after_insert_post`, so the text, terms and channels chosen in the same save are respected.
+* Admin notices are identified by message id.
+* `wp voceador channels check` accepts `--format=<table|json|csv|yaml>`.
 
 = 0.2.0 =
 * Connect Facebook Pages with Facebook Login (OAuth) from the WordPress dashboard, no tokens to copy by hand; manual Page access tokens via WP-CLI are still supported.
