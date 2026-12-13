@@ -157,6 +157,19 @@ final class Channel {
 	}
 
 	/**
+	 * Copia con otros ajustes propios y el resto de campos intactos.
+	 *
+	 * @param array $settings Ajustes que sustituyen a los del canal.
+	 * @return Channel
+	 */
+	public function with_settings( array $settings ): Channel {
+		$data             = get_object_vars( $this );
+		$data['settings'] = $settings;
+
+		return new self( $data );
+	}
+
+	/**
 	 * Devuelve una credencial por clave.
 	 *
 	 * @param string $key Clave ("access_token").

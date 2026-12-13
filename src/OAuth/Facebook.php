@@ -7,6 +7,7 @@
 
 namespace Voceador\OAuth;
 
+use Voceador\Admin\Messages;
 use Voceador\AppCredentials;
 use Voceador\ChannelRepository;
 use Voceador\Channels\FacebookPageAdapter;
@@ -429,7 +430,7 @@ final class Facebook implements Registrable {
 		check_admin_referer( self::ACTION_START );
 
 		if ( ! $this->app->is_configured() ) {
-			$this->back( '', __( 'Configura primero el App ID y el App Secret.', 'voceador' ) );
+			$this->back( '', 'app_not_set' );
 		}
 
 		$url = $this->authorize_url( $this->create_state() );
@@ -448,12 +449,13 @@ final class Facebook implements Registrable {
 		$state = isset( $_GET['state'] ) ? sanitize_text_field( wp_unslash( $_GET['state'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- El "state" es el nonce de un solo uso del flujo OAuth, verificado en consume_state().
 
 		if ( ! $this->consume_state( $state ) ) {
-			$this->back( '', __( 'La conexión caducó o no se pudo verificar. Inténtalo otra vez.', 'voceador' ) );
+			$this->back( '', 'state_expired' );
 		}
 
 		if ( isset( $_GET['error'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- El "state" ya verificado arriba cubre este callback.
 			$description = isset( $_GET['error_description'] ) ? sanitize_text_field( wp_unslash( $_GET['error_description'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- El "state" ya verificado arriba cubre este callback.
-			$this->back( '', '' !== $description ? $description : __( 'Facebook no autorizó la conexión.', 'voceador' ) );
+			Messages::remember_detail( 'oauth_denied', $description );
+			$this->back( '', 'oauth_denied' );
 		}
 
 		// sanitize_text_field() borra las secuencias "%xx", y Facebook devuelve el code
@@ -462,7 +464,7 @@ final class Facebook implements Registrable {
 		$code = (string) preg_replace( '/[^A-Za-z0-9._\-]/', '', $raw );
 
 		if ( '' === $code ) {
-			$this->back( '', __( 'Facebook no devolvió el código de autorización.', 'voceador' ) );
+			$this->back( '', 'no_code' );
 		}
 
 		$short = $this->exchange_code( $code );
@@ -481,7 +483,7 @@ final class Facebook implements Registrable {
 		}
 
 		if ( ! $pages ) {
-			$this->back( '', __( 'Tu cuenta no administra ninguna Página. Si las Páginas están en un Business Manager, activa esa casilla y vuelve a conectar.', 'voceador' ) );
+			$this->back( '', 'no_pages' );
 		}
 
 		$granted = $this->permissions( $long );
@@ -491,7 +493,7 @@ final class Facebook implements Registrable {
 		unset( $page );
 
 		$this->store_candidates( $pages );
-		$this->back( __( 'Elige las Páginas que quieres conectar.', 'voceador' ) );
+		$this->back( 'choose_pages' );
 	}
 
 	/**
@@ -543,24 +545,27 @@ final class Facebook implements Registrable {
 		$selection = $this->selection_from( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- selection_from() sanea cada campo.
 
 		if ( ! $selection ) {
-			$this->back( '', __( 'No marcaste ninguna Página.', 'voceador' ) );
+			$this->back( '', 'no_selection' );
 		}
 
 		$result = $this->connect( $selection );
 		$this->forget_candidates();
 
 		if ( $result['errors'] ) {
-			$this->back( '', implode( ' ', $result['errors'] ) );
+			Messages::remember_detail( 'connect_failed', implode( ' ', $result['errors'] ) );
+			$this->back( '', 'connect_failed' );
 		}
 
-		$this->back(
+		Messages::remember_detail(
+			'connected',
 			sprintf(
 				/* translators: 1: Páginas conectadas, 2: Páginas actualizadas */
-				__( 'Listo: %1$d Página(s) conectada(s) y %2$d actualizada(s).', 'voceador' ),
+				__( '%1$d conectada(s), %2$d actualizada(s).', 'voceador' ),
 				$result['connected'],
 				$result['updated']
 			)
 		);
+		$this->back( 'connected' );
 	}
 
 	/**
@@ -573,23 +578,23 @@ final class Facebook implements Registrable {
 	}
 
 	/**
-	 * Vuelve a la pantalla de conexiones con un mensaje.
+	 * Vuelve a la pantalla de conexiones con un id de mensaje.
 	 *
-	 * @param string $message Mensaje de éxito.
-	 * @param string $error   Mensaje de error.
+	 * @param string $message Id del mensaje de éxito (ver Admin\Messages).
+	 * @param string $error   Id del mensaje de error.
 	 * @param array  $extra   Parámetros adicionales de la URL.
 	 */
 	private function back( string $message = '', string $error = '', array $extra = array() ): never {
-		$args = $extra;
+		$url = add_query_arg( $extra, admin_url( 'admin.php?page=voceador' ) );
 
 		if ( '' !== $message ) {
-			$args['voceador_msg'] = rawurlencode( $message );
+			$url = Messages::url( $url, $message );
 		}
 		if ( '' !== $error ) {
-			$args['voceador_error'] = rawurlencode( $error );
+			$url = Messages::url( $url, $error, 'error' );
 		}
 
-		wp_safe_redirect( add_query_arg( $args, admin_url( 'admin.php?page=voceador' ) ) );
+		wp_safe_redirect( $url );
 		exit;
 	}
 
@@ -611,7 +616,8 @@ final class Facebook implements Registrable {
 			)
 		);
 
-		$this->back( '', $message );
+		Messages::remember_detail( 'oauth_failed', $message );
+		$this->back( '', 'oauth_failed' );
 	}
 
 	/**

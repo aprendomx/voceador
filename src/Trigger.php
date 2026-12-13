@@ -8,7 +8,9 @@
 namespace Voceador;
 
 /**
- * Escucha transition_post_status y encola un trabajo por canal. Nunca publica en la misma petición.
+ * Anota en transition_post_status los posts que pasan a publicado y los encola en
+ * wp_after_insert_post, cuando ya están guardados metas y términos. Nunca publica en
+ * la misma petición.
  */
 final class Trigger implements Registrable {
 
@@ -16,6 +18,13 @@ final class Trigger implements Registrable {
 	 * Meta: marca de tiempo de la primera publicación en redes.
 	 */
 	public const META_FIRST_PUBLISHED = '_voceador_first_published';
+
+	/**
+	 * Posts que pasaron a publicado en esta petición y aún no se encolaron.
+	 *
+	 * @var array<int,true>
+	 */
+	private array $pending = array();
 
 	/**
 	 * Constructor.
@@ -39,15 +48,20 @@ final class Trigger implements Registrable {
 	 */
 	public function register_hooks(): void {
 		add_action( 'transition_post_status', array( $this, 'on_transition' ), 20, 3 );
+		add_action( 'wp_after_insert_post', array( $this, 'on_after_insert' ), 20, 4 );
+		add_action( 'shutdown', array( $this, 'flush_pending' ) );
 	}
 
 	/**
-	 * Reacciona a un cambio de estado.
+	 * Reacciona a un cambio de estado: si corresponde, anota el post como pendiente.
+	 *
+	 * No evalúa reglas: en una petición REST del editor de bloques este hook se
+	 * dispara antes de que se guarden metas y términos.
 	 *
 	 * @param string   $new_status Estado nuevo.
 	 * @param string   $old_status Estado anterior.
 	 * @param \WP_Post $post       Post.
-	 * @return int Trabajos encolados.
+	 * @return int Siempre 0: el encolado ocurre en on_after_insert() o flush_pending().
 	 */
 	public function on_transition( string $new_status, string $old_status, \WP_Post $post ): int {
 		if ( 'publish' !== $new_status || 'publish' === $old_status ) {
@@ -65,7 +79,46 @@ final class Trigger implements Registrable {
 			return 0;
 		}
 
+		$this->pending[ $post->ID ] = true;
+
+		return 0;
+	}
+
+	/**
+	 * Encola un post pendiente una vez guardados sus metas y términos.
+	 *
+	 * @param int           $post_id     Id del post.
+	 * @param \WP_Post      $post        Post.
+	 * @param bool          $update      Si es una actualización.
+	 * @param \WP_Post|null $post_before Post antes del cambio.
+	 * @return int Trabajos nuevos encolados.
+	 */
+	public function on_after_insert( int $post_id, \WP_Post $post, bool $update, ?\WP_Post $post_before ): int {
+		if ( ! isset( $this->pending[ $post_id ] ) ) {
+			return 0;
+		}
+		unset( $this->pending[ $post_id ] );
+
 		return $this->enqueue( $post );
+	}
+
+	/**
+	 * Al terminar la petición, encola los pendientes que no recibieron wp_after_insert_post
+	 * (código que cambia el estado sin pasar por wp_insert_post() completo).
+	 *
+	 * @return int Trabajos nuevos encolados.
+	 */
+	public function flush_pending(): int {
+		$count = 0;
+		foreach ( array_keys( $this->pending ) as $post_id ) {
+			unset( $this->pending[ $post_id ] );
+			$post = get_post( $post_id );
+			if ( $post instanceof \WP_Post ) {
+				$count += $this->enqueue( $post );
+			}
+		}
+
+		return $count;
 	}
 
 	/**

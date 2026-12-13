@@ -72,6 +72,7 @@ class SchemaTest extends WP_UnitTestCase {
 				'comment_attempts',
 				'scheduled_at',
 				'published_at',
+				'remote_edited_at',
 				'error_code',
 				'error_message',
 				'source',
@@ -146,7 +147,7 @@ class SchemaTest extends WP_UnitTestCase {
 
 	public function test_install_is_idempotent(): void {
 		$this->schema->install();
-		$this->assertCount( 18, $this->columns( 'jobs' ) );
+		$this->assertCount( 19, $this->columns( 'jobs' ) );
 		$this->assertSame( array(), $this->schema->pending_changes() );
 	}
 
@@ -173,8 +174,25 @@ class SchemaTest extends WP_UnitTestCase {
 		$this->assertSame( '', $channel->settings );
 	}
 
-	public function test_db_version_is_2(): void {
-		$this->assertSame( '2', Schema::DB_VERSION );
+	public function test_db_version_is_3(): void {
+		$this->assertSame( '3', Schema::DB_VERSION );
+	}
+
+	public function test_schema_v3_adds_remote_edited_at(): void {
+		global $wpdb;
+		$table = $this->schema->table( 'jobs' );
+		// DDL: hace commit implícito, así que se restaura en finally.
+		$wpdb->query( "ALTER TABLE {$table} DROP COLUMN remote_edited_at" );
+
+		try {
+			$this->assertNull( $wpdb->get_var( "SHOW COLUMNS FROM {$table} LIKE 'remote_edited_at'" ) );
+			$this->schema->install();
+			$this->assertSame( 'remote_edited_at', $wpdb->get_var( "SHOW COLUMNS FROM {$table} LIKE 'remote_edited_at'" ) );
+		} finally {
+			$this->schema->install();
+			// dbDelta la añade al final: se devuelve a su posición para no alterar otras pruebas.
+			$wpdb->query( "ALTER TABLE {$table} MODIFY COLUMN remote_edited_at datetime NULL AFTER published_at" );
+		}
 	}
 
 	public function test_jobs_has_status_scheduled_index(): void {

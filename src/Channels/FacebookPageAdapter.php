@@ -14,7 +14,7 @@ use Voceador\Settings;
 /**
  * Publica fotos (o enlaces) y comentarios en una Página con su Page Access Token.
  */
-final class FacebookPageAdapter implements ChannelAdapter {
+final class FacebookPageAdapter implements ChannelAdapter, EditableChannel {
 
 	/**
 	 * Peso máximo que acepta Graph para una foto.
@@ -208,6 +208,30 @@ final class FacebookPageAdapter implements ChannelAdapter {
 	}
 
 	/**
+	 * Corrige el texto de una publicación ya hecha.
+	 *
+	 * @param Channel $c         Canal.
+	 * @param string  $remote_id Id de la publicación.
+	 * @param string  $text      Texto nuevo.
+	 * @return RemoteResult|\WP_Error
+	 */
+	public function update_text( Channel $c, string $remote_id, string $text ): RemoteResult|\WP_Error {
+		return $this->edit( $c, $remote_id, $text );
+	}
+
+	/**
+	 * Corrige el texto de un comentario ya hecho.
+	 *
+	 * @param Channel $c                Canal.
+	 * @param string  $remote_comment_id Id del comentario.
+	 * @param string  $text             Texto nuevo.
+	 * @return RemoteResult|\WP_Error
+	 */
+	public function update_comment( Channel $c, string $remote_comment_id, string $text ): RemoteResult|\WP_Error {
+		return $this->edit( $c, $remote_comment_id, $text );
+	}
+
+	/**
 	 * Consulta si la publicación sigue existiendo.
 	 *
 	 * @param Channel $c         Canal.
@@ -262,6 +286,26 @@ final class FacebookPageAdapter implements ChannelAdapter {
 				),
 			),
 		);
+	}
+
+	/**
+	 * Edita el campo message de un objeto de Graph (publicación o comentario).
+	 *
+	 * Graph responde {"success":true} sin id: el resultado conserva el id recibido.
+	 *
+	 * @param Channel $c    Canal.
+	 * @param string  $id   Id remoto del objeto.
+	 * @param string  $text Texto nuevo.
+	 * @return RemoteResult|\WP_Error
+	 */
+	private function edit( Channel $c, string $id, string $text ): RemoteResult|\WP_Error {
+		$response = $this->graph->post( $id, array( 'message' => $text ), (string) $c->credential( 'access_token' ) );
+
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+
+		return new RemoteResult( $id, '', $response );
 	}
 
 	/**

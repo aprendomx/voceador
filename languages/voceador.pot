@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Voceador – Autopublicación de notas en redes sociales 0.2.0\n"
+"Project-Id-Version: Voceador – Autopublicación de notas en redes sociales 0.3.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/voceador\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-10T16:35:57+00:00\n"
+"POT-Creation-Date: 2026-12-10T21:50:29+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: voceador\n"
@@ -48,208 +48,407 @@ msgid "Descartar"
 msgstr ""
 
 #. translators: 1: alias del canal, 2: motivo
-#: src/Admin/ConnectionsPage.php:184
+#: src/Admin/ConnectionsPage.php:177
 #: src/TokenManager.php:127
 #, php-format
 msgid "Voceador pausó el canal \"%1$s\": %2$s Vuelve a conectarlo desde Voceador → Conexiones."
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:205
-msgid "Credenciales guardadas."
-msgstr ""
-
-#: src/Admin/ConnectionsPage.php:222
-msgid "El token sigue siendo válido."
-msgstr ""
-
-#: src/Admin/ConnectionsPage.php:223
-msgid "El token ya no sirve: el canal quedó pausado."
-msgstr ""
-
-#: src/Admin/ConnectionsPage.php:224
-msgid "Canal desconectado."
-msgstr ""
-
-#: src/Admin/ConnectionsPage.php:225
-msgid "Aviso descartado."
-msgstr ""
-
-#: src/Admin/ConnectionsPage.php:226
-msgid "Ese canal ya no existe."
-msgstr ""
-
-#: src/Admin/ConnectionsPage.php:229
-msgid "Acción desconocida."
-msgstr ""
-
-#: src/Admin/ConnectionsPage.php:251
+#: src/Admin/ConnectionsPage.php:236
 msgid "App de Meta"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:254
+#: src/Admin/ConnectionsPage.php:239
 msgid "Meta exige que la URI de redirección use HTTPS. Revisa la constante FORCE_SSL_ADMIN o si tu proxy inverso está enviando la cabecera X-Forwarded-Proto."
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:257
+#: src/Admin/ConnectionsPage.php:242
 msgid "Registra esta URI de redirección en tu app de Meta, en \"URI de redireccionamiento de OAuth válidos\" (Inicio de sesión con Facebook → Configuración, o Inicio de sesión con Facebook para empresas → Configurar en las apps de tipo Empresa):"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:261
+#: src/Admin/ConnectionsPage.php:246
 msgid "¡Copiada!"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:261
+#: src/Admin/ConnectionsPage.php:246
 msgid "Selecciona y copia"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:261
+#: src/Admin/ConnectionsPage.php:246
 msgid "Copiar"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:268
+#: src/Admin/ConnectionsPage.php:253
 msgid "App ID"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:271
+#: src/Admin/ConnectionsPage.php:256
 msgid "App Secret"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:274
+#: src/Admin/ConnectionsPage.php:259
 msgid "El secreto guardado ya no se puede descifrar (cambiaron las salts del sitio). Vuelve a escribirlo."
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:276
+#: src/Admin/ConnectionsPage.php:261
 msgid "Ya hay un secreto guardado. Déjalo en blanco para conservarlo."
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:278
+#: src/Admin/ConnectionsPage.php:263
 msgid "Se guarda cifrado y no vuelve a mostrarse."
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:282
+#: src/Admin/ConnectionsPage.php:267
 msgid "Business Manager"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:284
+#: src/Admin/ConnectionsPage.php:269
 msgid "Mis Páginas están en un Business Manager"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:285
+#: src/Admin/ConnectionsPage.php:270
 msgid "Márcala si administras alguna Página desde un portafolio comercial: Facebook solo la incluye en la lista si se pide el permiso business_management."
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:288
+#: src/Admin/ConnectionsPage.php:273
 msgid "Guardar credenciales"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:293
+#: src/Admin/ConnectionsPage.php:278
 msgid "Conectar con Facebook"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:303
+#: src/Admin/ConnectionsPage.php:288
 msgid "Páginas disponibles"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:308
+#: src/Admin/ConnectionsPage.php:293
 msgid "Conectar"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:308
-#: src/Admin/ConnectionsPage.php:352
+#: src/Admin/ConnectionsPage.php:293
+#: src/Admin/ConnectionsPage.php:339
 msgid "Página"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:308
+#: src/Admin/ConnectionsPage.php:293
 msgid "Alias interno"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:324
+#: src/Admin/ConnectionsPage.php:311
 msgid "Ya conectada: se actualizará el token."
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:331
+#: src/Admin/ConnectionsPage.php:318
 msgid "¿Falta una Página? Facebook solo entrega las que autorizaste en su ventana. Si la administras desde un portafolio comercial, marca \"Mis Páginas están en un Business Manager\", guarda y vuelve a conectar."
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:332
+#: src/Admin/ConnectionsPage.php:319
 msgid "Conectar las Páginas marcadas"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:342
+#: src/Admin/ConnectionsPage.php:329
 msgid "Canales conectados"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:345
+#: src/Admin/ConnectionsPage.php:332
+#: src/Admin/SettingsPage.php:362
 msgid "Todavía no hay ningún canal conectado."
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:352
+#: src/Admin/ConnectionsPage.php:339
 msgid "Alias"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:352
+#: src/Admin/ConnectionsPage.php:339
 msgid "Tipo"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:352
+#: src/Admin/ConnectionsPage.php:339
+#: assets/js/classic-box.js:371
+#: assets/js/editor-panel.js:456
 msgid "Estado"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:353
+#: src/Admin/ConnectionsPage.php:340
 msgid "Última revisión"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:353
+#: src/Admin/ConnectionsPage.php:340
 msgid "Acciones"
 msgstr ""
 
 #. translators: %s: tipo de token, p. ej. PAGE
-#: src/Admin/ConnectionsPage.php:385
+#: src/Admin/ConnectionsPage.php:372
 #, php-format
 msgid "Token: %s"
 msgstr ""
 
 #. translators: %s: lista de permisos
-#: src/Admin/ConnectionsPage.php:394
+#: src/Admin/ConnectionsPage.php:381
 #, php-format
 msgid "Permisos: %s"
 msgstr ""
 
 #. translators: %s: lista de permisos
-#: src/Admin/ConnectionsPage.php:403
+#: src/Admin/ConnectionsPage.php:390
 #, php-format
 msgid "Faltan: %s"
 msgstr ""
 
 #. translators: %s: fecha
-#: src/Admin/ConnectionsPage.php:412
+#: src/Admin/ConnectionsPage.php:399
 #, php-format
 msgid "Caduca: %s"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:415
+#: src/Admin/ConnectionsPage.php:402
 msgid "Reconectar"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:416
+#: src/Admin/ConnectionsPage.php:403
 msgid "Revisar ahora"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:417
+#: src/Admin/ConnectionsPage.php:404
 msgid "¿Desconectar este canal?"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:417
+#: src/Admin/ConnectionsPage.php:404
 msgid "Desconectar"
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:422
+#: src/Admin/ConnectionsPage.php:409
 msgid "Para reconectar un canal pausado, vuelve a pulsar \"Conectar con Facebook\": se actualizará su token sin perder su configuración."
 msgstr ""
 
-#: src/Admin/ConnectionsPage.php:452
-#: src/OAuth/Facebook.php:571
+#: src/Admin/ConnectionsPage.php:439
+#: src/OAuth/Facebook.php:576
 msgid "No tienes permiso para gestionar las conexiones de Voceador."
+msgstr ""
+
+#: src/Admin/Messages.php:33
+msgid "Ajustes guardados."
+msgstr ""
+
+#: src/Admin/Messages.php:34
+msgid "Credenciales guardadas."
+msgstr ""
+
+#: src/Admin/Messages.php:35
+msgid "El token sigue siendo válido."
+msgstr ""
+
+#: src/Admin/Messages.php:36
+msgid "El token ya no sirve: el canal quedó pausado."
+msgstr ""
+
+#: src/Admin/Messages.php:37
+msgid "Canal desconectado."
+msgstr ""
+
+#: src/Admin/Messages.php:38
+msgid "Aviso descartado."
+msgstr ""
+
+#: src/Admin/Messages.php:39
+msgid "Ese canal ya no existe."
+msgstr ""
+
+#: src/Admin/Messages.php:40
+msgid "Acción desconocida."
+msgstr ""
+
+#: src/Admin/Messages.php:41
+msgid "Configura primero el App ID y el App Secret."
+msgstr ""
+
+#: src/Admin/Messages.php:42
+msgid "La conexión caducó o no se pudo verificar. Inténtalo otra vez."
+msgstr ""
+
+#: src/Admin/Messages.php:43
+msgid "Facebook no autorizó la conexión."
+msgstr ""
+
+#: src/Admin/Messages.php:44
+msgid "Facebook no devolvió el código de autorización."
+msgstr ""
+
+#: src/Admin/Messages.php:45
+msgid "Tu cuenta no administra ninguna Página. Si las Páginas están en un Business Manager, activa esa casilla y vuelve a conectar."
+msgstr ""
+
+#: src/Admin/Messages.php:46
+msgid "Elige las Páginas que quieres conectar."
+msgstr ""
+
+#: src/Admin/Messages.php:47
+msgid "No marcaste ninguna Página."
+msgstr ""
+
+#: src/Admin/Messages.php:48
+msgid "Listo: las Páginas elegidas quedaron conectadas."
+msgstr ""
+
+#: src/Admin/Messages.php:49
+msgid "No se pudieron conectar algunas Páginas."
+msgstr ""
+
+#: src/Admin/Messages.php:50
+msgid "La conexión con Facebook falló."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:92
+msgid "Conexiones"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:96
+#: src/Admin/SettingsPage.php:307
+msgid "Voceador · Ajustes"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:97
+msgid "Ajustes"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:293
+msgid "No tienes permiso para cambiar los ajustes de Voceador."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:315
+msgid "General"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:325
+msgid "Guardar ajustes"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:345
+msgid "Marcadores"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:346
+msgid "Úsalos en las plantillas y en los UTM; se sustituyen al publicar."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:358
+msgid "Por canal"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:366
+msgid "Cada campo hereda el valor general mientras \"Heredar\" esté marcado. Desmárcalo para dar a ese canal su propio valor."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:374
+msgid "Personalizar"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:387
+msgid "Vista previa"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:401
+msgid "No hay notas publicadas de los tipos configurados para la vista previa."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:405
+msgid "Muestra el caption y el comentario de cada canal con los valores del formulario, sin guardarlos."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:406
+msgid "Nota"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:407
+msgid "— Elige una nota —"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:450
+msgid "Heredar"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:455
+msgid "Sí"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:464
+msgid "0 = sin límite."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:469
+msgid "Pares clave=valor separados por &, p. ej. utm_source=facebook&utm_campaign={channel_alias}."
+msgstr ""
+
+#. translators: %d: posición
+#: src/Admin/SettingsPage.php:496
+#, php-format
+msgid "Opción %d"
+msgstr ""
+
+#. translators: %d: posición
+#: src/Admin/SettingsPage.php:497
+msgid "—"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:503
+msgid "Orden en que se busca el texto de {social_message}: se usa el primero que no esté vacío."
+msgstr ""
+
+#. translators: %s: nombre de la taxonomía
+#: src/Admin/SettingsPage.php:623
+#, php-format
+msgid "Solo con estos términos: %s"
+msgstr ""
+
+#. translators: %s: nombre de la taxonomía
+#: src/Admin/SettingsPage.php:625
+#, php-format
+msgid "Excluir términos: %s"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:629
+msgid "Activo en las reglas"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:630
+msgid "Tipos de contenido"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:631
+msgid "Plantilla del caption"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:632
+msgid "Plantilla del comentario"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:633
+msgid "Publicar el comentario"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:634
+msgid "Respaldo del texto social"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:635
+msgid "UTM"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:636
+msgid "Longitud máxima"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:649
+msgid "Texto social del editor"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:650
+msgid "Extracto"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:651
+msgid "Título"
 msgstr ""
 
 #. translators: %s: nombre del campo
@@ -293,31 +492,31 @@ msgstr ""
 msgid "Graph no devolvió el id de la publicación."
 msgstr ""
 
-#: src/Channels/FacebookPageAdapter.php:245
+#: src/Channels/FacebookPageAdapter.php:269
 msgid "Tamaño de imagen"
 msgstr ""
 
-#: src/Channels/FacebookPageAdapter.php:249
+#: src/Channels/FacebookPageAdapter.php:273
 msgid "Modo de envío"
 msgstr ""
 
-#: src/Channels/FacebookPageAdapter.php:252
+#: src/Channels/FacebookPageAdapter.php:276
 msgid "Archivo (multipart)"
 msgstr ""
 
-#: src/Channels/FacebookPageAdapter.php:253
+#: src/Channels/FacebookPageAdapter.php:277
 msgid "URL pública"
 msgstr ""
 
-#: src/Channels/FacebookPageAdapter.php:257
+#: src/Channels/FacebookPageAdapter.php:281
 msgid "Sin imagen destacada"
 msgstr ""
 
-#: src/Channels/FacebookPageAdapter.php:260
+#: src/Channels/FacebookPageAdapter.php:284
 msgid "Omitir"
 msgstr ""
 
-#: src/Channels/FacebookPageAdapter.php:261
+#: src/Channels/FacebookPageAdapter.php:285
 msgid "Publicar como enlace"
 msgstr ""
 
@@ -331,6 +530,48 @@ msgstr ""
 
 #: src/Crypto.php:232
 msgid "No se pudo descifrar: la clave de cifrado del sitio cambió. Vuelve a conectar el canal."
+msgstr ""
+
+#: src/EditorIntegration.php:149
+msgid "Ya se publicó en redes; los cambios aquí no se vuelven a publicar"
+msgstr ""
+
+#: src/EditorIntegration.php:153
+msgid "En cola para publicarse en redes; saldrá en unos minutos"
+msgstr ""
+
+#: src/EditorIntegration.php:156
+msgid "No se publicó en redes; revisa el estado más abajo"
+msgstr ""
+
+#: src/EditorIntegration.php:240
+#: assets/js/editor-panel.js:405
+msgid "Redes"
+msgstr ""
+
+#: src/EditorIntegration.php:265
+#: assets/js/editor-panel.js:409
+msgid "Texto social"
+msgstr ""
+
+#: src/EditorIntegration.php:268
+#: assets/js/editor-panel.js:422
+msgid "No publicar en redes"
+msgstr ""
+
+#: src/EditorIntegration.php:271
+#: assets/js/editor-panel.js:430
+msgid "Canales"
+msgstr ""
+
+#: src/EditorIntegration.php:276
+#: assets/js/editor-panel.js:444
+msgid "Selección manual."
+msgstr ""
+
+#: src/EditorIntegration.php:276
+#: assets/js/editor-panel.js:446
+msgid "Volver a las reglas"
 msgstr ""
 
 #: src/GraphClient.php:99
@@ -348,93 +589,174 @@ msgid "La Graph API devolvió una respuesta que no es JSON."
 msgstr ""
 
 #. translators: %s: id de la Página
-#: src/OAuth/Facebook.php:357
+#: src/OAuth/Facebook.php:358
 #, php-format
 msgid "La Página %s ya no está en la lista de la conexión; vuelve a conectar."
 msgstr ""
 
 #. translators: %s: nombre de la Página
-#: src/OAuth/Facebook.php:365
+#: src/OAuth/Facebook.php:366
 #, php-format
 msgid "La Página \"%s\" no te permite crear contenido, así que no se puede conectar."
 msgstr ""
 
 #. translators: %s: alias del canal
-#: src/OAuth/Facebook.php:391
+#: src/OAuth/Facebook.php:392
 #, php-format
 msgid "No se pudo actualizar el canal \"%s\"."
 msgstr ""
 
-#: src/OAuth/Facebook.php:432
-msgid "Configura primero el App ID y el App Secret."
-msgstr ""
-
-#: src/OAuth/Facebook.php:451
-msgid "La conexión caducó o no se pudo verificar. Inténtalo otra vez."
-msgstr ""
-
-#: src/OAuth/Facebook.php:456
-msgid "Facebook no autorizó la conexión."
-msgstr ""
-
-#: src/OAuth/Facebook.php:465
-msgid "Facebook no devolvió el código de autorización."
-msgstr ""
-
-#: src/OAuth/Facebook.php:484
-msgid "Tu cuenta no administra ninguna Página. Si las Páginas están en un Business Manager, activa esa casilla y vuelve a conectar."
-msgstr ""
-
-#: src/OAuth/Facebook.php:494
-msgid "Elige las Páginas que quieres conectar."
-msgstr ""
-
-#: src/OAuth/Facebook.php:546
-msgid "No marcaste ninguna Página."
-msgstr ""
-
 #. translators: 1: Páginas conectadas, 2: Páginas actualizadas
-#: src/OAuth/Facebook.php:559
+#: src/OAuth/Facebook.php:563
 #, php-format
-msgid "Listo: %1$d Página(s) conectada(s) y %2$d actualizada(s)."
+msgid "%1$d conectada(s), %2$d actualizada(s)."
 msgstr ""
 
-#: src/OAuth/Facebook.php:627
+#: src/OAuth/Facebook.php:633
 msgid "Facebook no devolvió ningún token de acceso."
 msgstr ""
 
+#: src/Preview.php:150
+msgid "El texto supera el límite de caracteres del canal y se recortará."
+msgstr ""
+
+#: src/Preview.php:151
+msgid "El comentario se omitirá: el canal no tiene el permiso pages_manage_engagement."
+msgstr ""
+
+#: src/Preview.php:152
+msgid "La nota no tiene imagen destacada y no se publicará en este canal."
+msgstr ""
+
+#: src/Preview.php:153
+msgid "El comentario está desactivado para este canal."
+msgstr ""
+
+#: src/Preview.php:154
+msgid "El enlace es provisional: puede cambiar al publicar."
+msgstr ""
+
 #. translators: 1: alias del canal, 2: mensaje de error
-#: src/Publisher.php:240
+#: src/Publisher.php:284
+#: src/Publisher.php:678
 #, php-format
 msgid "Voceador pausó el canal \"%1$s\": %2$s. Vuelve a conectarlo desde Voceador → Conexiones."
 msgstr ""
 
-#: src/Publisher.php:297
+#: src/Publisher.php:342
 msgid "El canal no existe o está pausado."
 msgstr ""
 
-#: src/Publisher.php:326
+#: src/Publisher.php:371
 msgid "El post ya no está publicado."
 msgstr ""
 
-#: src/Publisher.php:348
+#: src/Publisher.php:379
+msgid "Ya no corresponde publicar en este canal (No publicar o cambio de reglas)."
+msgstr ""
+
+#: src/Publisher.php:401
 msgid "Se alcanzó el límite de publicaciones del canal."
 msgstr ""
 
-#: src/Publisher.php:360
+#: src/Publisher.php:412
 msgid "El post no tiene imagen destacada."
 msgstr ""
 
-#: src/Queue.php:112
+#: src/Queue.php:118
 msgid "Voceador: WP-Cron está deshabilitado (DISABLE_WP_CRON) y no hay Action Scheduler. Configura un cron del sistema que llame a wp-cron.php o instala un plugin que provea Action Scheduler; si no, las publicaciones no se ejecutarán. Este aviso desaparece solo en cuanto ese cron del sistema se ejecute."
 msgstr ""
 
-#: src/Queue.php:198
+#: src/Queue.php:214
 msgid "El proceso se interrumpió durante la publicación. Verifica en la red antes de reintentar."
 msgstr ""
 
-#: src/Queue.php:212
+#: src/Queue.php:228
 msgid "El proceso se interrumpió durante el comentario."
+msgstr ""
+
+#: src/Rest/PostsController.php:139
+msgid "No existe ese contenido."
+msgstr ""
+
+#: src/Rest/PostsController.php:157
+msgid "No tienes permiso para previsualizar ajustes sin guardar."
+msgstr ""
+
+#: src/Rest/PostsController.php:201
+msgid "La nota tiene marcado \"No publicar en redes\": desmárcalo y guarda antes de reintentar."
+msgstr ""
+
+#: src/Rest/PostsController.php:204
+msgid "Esta publicación no se puede reintentar."
+msgstr ""
+
+#: src/Rest/PostsController.php:228
+msgid "El comentario de esta publicación no se puede reintentar."
+msgstr ""
+
+#: src/Rest/PostsController.php:252
+msgid "Aún no se ha publicado en este canal."
+msgstr ""
+
+#: src/Rest/PostsController.php:255
+msgid "Este canal no permite corregir lo ya publicado."
+msgstr ""
+
+#: src/Rest/PostsController.php:272
+msgid "No hay publicación para ese canal."
+msgstr ""
+
+#: src/Templates.php:31
+msgid "Título del post"
+msgstr ""
+
+#: src/Templates.php:32
+msgid "Extracto (o las primeras 40 palabras)"
+msgstr ""
+
+#: src/Templates.php:33
+msgid "Enlace permanente (con los UTM del canal)"
+msgstr ""
+
+#: src/Templates.php:34
+msgid "Enlace corto, sin UTM"
+msgstr ""
+
+#: src/Templates.php:35
+msgid "Nombre del sitio"
+msgstr ""
+
+#: src/Templates.php:36
+msgid "Autor"
+msgstr ""
+
+#: src/Templates.php:37
+msgid "Primera categoría"
+msgstr ""
+
+#: src/Templates.php:38
+msgid "Categorías separadas por comas"
+msgstr ""
+
+#: src/Templates.php:39
+msgid "Etiquetas como hashtags"
+msgstr ""
+
+#: src/Templates.php:40
+msgid "Fecha con el formato del sitio"
+msgstr ""
+
+#: src/Templates.php:41
+msgid "Texto social, con respaldo en extracto y título"
+msgstr ""
+
+#: src/Templates.php:42
+msgid "Alias del canal"
+msgstr ""
+
+#: src/Templates.php:43
+msgid "Tipo de canal"
 msgstr ""
 
 #: src/TokenManager.php:78
@@ -465,4 +787,195 @@ msgstr ""
 
 #: src/TokenManager.php:182
 msgid "Token válido."
+msgstr ""
+
+#: assets/js/classic-box.js:35
+#: assets/js/editor-panel.js:44
+msgid "La nota ya está publicada; los cambios aquí no publican en redes"
+msgstr ""
+
+#: assets/js/classic-box.js:36
+#: assets/js/editor-panel.js:45
+msgid "Guarda la nota primero"
+msgstr ""
+
+#: assets/js/classic-box.js:61
+#: assets/js/editor-panel.js:67
+msgid "No se pudo conectar con el servidor."
+msgstr ""
+
+#: assets/js/classic-box.js:66
+#: assets/js/editor-panel.js:72
+msgid "Pendiente"
+msgstr ""
+
+#: assets/js/classic-box.js:67
+#: assets/js/editor-panel.js:73
+msgid "Publicando…"
+msgstr ""
+
+#: assets/js/classic-box.js:68
+#: assets/js/editor-panel.js:74
+msgid "En espera por el límite de Facebook"
+msgstr ""
+
+#: assets/js/classic-box.js:69
+#: assets/js/editor-panel.js:75
+msgid "Publicado"
+msgstr ""
+
+#: assets/js/classic-box.js:70
+#: assets/js/editor-panel.js:76
+msgid "Falló"
+msgstr ""
+
+#: assets/js/classic-box.js:71
+#: assets/js/editor-panel.js:77
+msgid "Omitido"
+msgstr ""
+
+#: assets/js/classic-box.js:78
+#: assets/js/editor-panel.js:84
+msgid "Comentario pendiente"
+msgstr ""
+
+#: assets/js/classic-box.js:79
+#: assets/js/editor-panel.js:85
+msgid "Publicando comentario…"
+msgstr ""
+
+#: assets/js/classic-box.js:80
+#: assets/js/editor-panel.js:86
+msgid "Comentario publicado"
+msgstr ""
+
+#: assets/js/classic-box.js:81
+#: assets/js/editor-panel.js:87
+msgid "Comentario fallido"
+msgstr ""
+
+#: assets/js/classic-box.js:82
+#: assets/js/editor-panel.js:88
+msgid "Comentario omitido"
+msgstr ""
+
+#. translators: %s: mensaje de error.
+#: assets/js/classic-box.js:260
+#: assets/js/editor-panel.js:450
+#, js-format
+msgid "No se pudo cargar la vista previa: %s"
+msgstr ""
+
+#. translators: %s: nombre del canal.
+#: assets/js/classic-box.js:270
+#: assets/js/editor-panel.js:145
+#, js-format
+msgid "Vista previa en %s"
+msgstr ""
+
+#: assets/js/classic-box.js:273
+#: assets/js/editor-panel.js:151
+#: assets/js/settings.js:190
+msgid "Comentario"
+msgstr ""
+
+#. translators: 1: nombre del canal, 2: máximo de caracteres.
+#: assets/js/classic-box.js:280
+#: assets/js/editor-panel.js:419
+#, js-format
+msgid "Supera el máximo de %2$d caracteres de %1$s."
+msgstr ""
+
+#. translators: %s: mensaje de error.
+#: assets/js/classic-box.js:373
+#: assets/js/editor-panel.js:457
+#, js-format
+msgid "No se pudo consultar el estado: %s"
+msgstr ""
+
+#. translators: %d: id del canal.
+#: assets/js/classic-box.js:381
+#: assets/js/editor-panel.js:173
+#, js-format
+msgid "Canal %d"
+msgstr ""
+
+#: assets/js/classic-box.js:386
+#: assets/js/editor-panel.js:177
+msgid "Ver en Facebook"
+msgstr ""
+
+#. translators: %s: fecha (UTC).
+#: assets/js/classic-box.js:400
+#: assets/js/editor-panel.js:181
+#, js-format
+msgid "Última actualización en Facebook: %s (UTC)"
+msgstr ""
+
+#: assets/js/classic-box.js:405
+#: assets/js/editor-panel.js:186
+msgid "Reintentar"
+msgstr ""
+
+#: assets/js/classic-box.js:406
+#: assets/js/editor-panel.js:187
+msgid "Reintentar comentario"
+msgstr ""
+
+#: assets/js/classic-box.js:407
+#: assets/js/editor-panel.js:188
+msgid "Actualizar en Facebook"
+msgstr ""
+
+#. translators: %s: nombre del canal.
+#: assets/js/classic-box.js:464
+#: assets/js/editor-panel.js:352
+#, js-format
+msgid "¿Actualizar en Facebook el texto publicado en %s con los valores actuales de la nota?"
+msgstr ""
+
+#: assets/js/classic-box.js:468
+#: assets/js/editor-panel.js:356
+msgid "Comentario:"
+msgstr ""
+
+#: assets/js/editor-panel.js:282
+msgid "Respuesta inesperada del servidor."
+msgstr ""
+
+#. translators: %d: número de caracteres.
+#: assets/js/editor-panel.js:414
+#, js-format
+msgid "%d caracteres"
+msgstr ""
+
+#: assets/js/editor-panel.js:432
+#: assets/js/settings.js:174
+msgid "No hay canales activos."
+msgstr ""
+
+#: assets/js/settings.js:182
+msgid "Las reglas la publicarían en este canal."
+msgstr ""
+
+#: assets/js/settings.js:184
+msgid "Las reglas no la publicarían en este canal."
+msgstr ""
+
+#: assets/js/settings.js:188
+msgid "Caption"
+msgstr ""
+
+#: assets/js/settings.js:192
+msgid "Sin comentario."
+msgstr ""
+
+#. translators: %d: número de caracteres
+#: assets/js/settings.js:198
+#, js-format
+msgid "Longitud máxima: %d caracteres."
+msgstr ""
+
+#: assets/js/settings.js:239
+msgid "No se pudo calcular la vista previa."
 msgstr ""

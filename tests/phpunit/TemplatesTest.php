@@ -4,6 +4,7 @@
  */
 
 use Voceador\Channels\Channel;
+use Voceador\PostContext;
 use Voceador\Settings;
 use Voceador\Templates;
 
@@ -60,6 +61,7 @@ class TemplatesTest extends WP_UnitTestCase {
 
 		$this->assertSame( 'Local', $this->templates->render( '{category}', $post ), 'Primera categoría por orden alfabético de WP.' );
 		$this->assertSame( 'Local, Política', $this->templates->render( '{categories}', $post ) );
+		update_option( 'date_format', 'd/m/Y' );
 		$this->assertSame( '22/09/2026', $this->templates->render( '{date}', $post ) );
 	}
 
@@ -144,5 +146,135 @@ class TemplatesTest extends WP_UnitTestCase {
 		$out = $this->templates->render( '{shortlink}', $post );
 		$this->assertSame( 1, $calls );
 		$this->assertSame( 'SHORT', $out );
+	}
+
+	public function test_default_caption_is_title_and_social_message_falling_back_to_excerpt(): void {
+		$post = get_post( $this->post_id );
+		$this->assertSame( "Título con & entidad\n\nExtracto rico", $this->templates->caption( $this->channel(), $post ) );
+
+		update_post_meta( $this->post_id, '_voceador_message_fb', 'Hola' );
+		$this->assertSame( "Título con & entidad\n\nHola", $this->templates->caption( $this->channel(), get_post( $this->post_id ) ) );
+	}
+
+	public function test_tags_hashtags_keep_accents_and_drop_symbols(): void {
+		wp_set_post_tags( $this->post_id, array( 'Ciudad de México', 'C++', '' ) );
+		$this->assertSame( '#CiudaddeMéxico #C', $this->templates->render( '{tags_hashtags}', get_post( $this->post_id ) ) );
+	}
+
+	public function test_date_uses_site_date_format(): void {
+		update_option( 'date_format', 'j F Y' );
+		$this->assertSame( '22 ' . wp_date( 'F', strtotime( '2026-09-22' ) ) . ' 2026', $this->templates->render( '{date}', get_post( $this->post_id ) ) );
+	}
+
+	private function utm_channel(): Channel {
+		return new Channel(
+			array(
+				'id'       => 1,
+				'type'     => 'facebook_page',
+				'alias'    => 'Micrófono',
+				'settings' => array( 'templates' => array( 'utm' => 'utm_source=facebook&utm_campaign={channel_alias}' ) ),
+			)
+		);
+	}
+
+	public function test_permalink_gets_channel_utm_with_placeholders(): void {
+		$this->set_permalink_structure( '/%postname%/' );
+		$post = get_post( $this->post_id );
+		$out  = $this->templates->render( '{permalink}', $post, array(), null, $this->utm_channel() );
+		$this->assertSame( get_permalink( $post ) . '?utm_source=facebook&utm_campaign=Micr%C3%B3fono', $out );
+		$this->assertSame( get_permalink( $post ), $this->templates->render( '{permalink}', $post ), 'Sin canal no hay UTM.' );
+	}
+
+	public function test_utm_appends_with_ampersand_when_permalink_has_query(): void {
+		update_option( 'permalink_structure', '' );
+		$post = get_post( $this->post_id );
+		$out  = $this->templates->comment( $this->utm_channel(), $post );
+		$this->assertSame( home_url( '/?p=' . $this->post_id ) . '&utm_source=facebook&utm_campaign=Micr%C3%B3fono', $out );
+	}
+
+	public function test_shortlink_has_no_utm(): void {
+		$post = get_post( $this->post_id );
+		$out  = $this->templates->render( '{shortlink}', $post, array(), null, $this->utm_channel() );
+		$this->assertStringNotContainsString( 'utm_', $out );
+	}
+
+	public function test_context_values_replace_saved_ones(): void {
+		$post = get_post( $this->post_id );
+		$tag  = self::factory()->tag->create( array( 'name' => 'Nueva' ) );
+		$cat  = self::factory()->category->create( array( 'name' => 'Deportes' ) );
+		update_post_meta( $this->post_id, '_voceador_message_fb', 'Guardado' );
+		update_option( 'date_format', 'Y-m-d' );
+
+		$ctx = new PostContext(
+			'Otro título',
+			'Otro extracto',
+			null,
+			'Otro mensaje',
+			null,
+			'https://ejemplo.test/nuevo/',
+			'2030-01-02 03:04:05',
+			null,
+			null,
+			array(
+				'category' => array( $cat ),
+				'post_tag' => array( $tag ),
+			)
+		);
+
+		$tpl = '{title}|{excerpt}|{social_message}|{category}|{categories}|{tags_hashtags}|{permalink}|{date}';
+		$this->assertSame(
+			'Otro título|Otro extracto|Otro mensaje|Deportes|Deportes|#Nueva|https://ejemplo.test/nuevo/|2030-01-02',
+			$this->templates->render( $tpl, $post, array(), $ctx )
+		);
+
+		$no_excerpt = new PostContext( null, '', 'uno dos tres' );
+		$no_post    = get_post( self::factory()->post->create( array( 'post_excerpt' => '' ) ) );
+		$this->assertSame( 'uno dos tres', $this->templates->render( '{excerpt}', $no_post, array(), $no_excerpt ) );
+	}
+
+	public function test_channel_placeholders_only_resolve_with_channel(): void {
+		$post = get_post( $this->post_id );
+		$this->assertSame( '{channel_alias}', $this->templates->render( '{channel_alias}', $post ) );
+		$this->assertSame( 'Micrófono facebook_page', $this->templates->render( '{channel_alias} {channel_type}', $post, array(), null, $this->utm_channel() ) );
+	}
+
+	public function test_filters_apply_and_truncation_is_detectable(): void {
+		$post    = get_post( $this->post_id );
+		$channel = $this->channel(
+			array(
+				'templates' => array(
+					'caption'    => 'Una frase bastante larga para recortar',
+					'max_length' => 20,
+				),
+			)
+		);
+		add_filter( 'voceador_caption', static fn( string $text ) => $text . ' extra' );
+
+		$raw = $this->templates->raw_caption( $channel, $post );
+		$this->assertSame( 'Una frase bastante larga para recortar extra', $raw );
+		$this->assertTrue( $this->templates->was_truncated( $channel, $raw ) );
+		$this->assertStringEndsWith( '…', $this->templates->caption( $channel, $post ) );
+		$this->assertFalse( $this->templates->was_truncated( $this->channel(), $raw ) );
+	}
+
+	public function test_utm_values_are_encoded_once_even_with_special_characters(): void {
+		$this->set_permalink_structure( '/%postname%/' );
+		$channel = new Channel(
+			array(
+				'id'       => 1,
+				'type'     => 'facebook_page',
+				'alias'    => 'Radio&TV+',
+				'settings' => array( 'templates' => array( 'utm' => 'utm_source=facebook&utm_campaign={channel_alias}' ) ),
+			)
+		);
+		$post    = get_post( $this->post_id );
+		$this->assertSame( get_permalink( $post ) . '?utm_source=facebook&utm_campaign=Radio%26TV%2B', $this->templates->render( '{permalink}', $post, array(), null, $channel ) );
+	}
+
+	public function test_placeholders_lists_translated_descriptions(): void {
+		$list = Templates::placeholders();
+		$this->assertArrayHasKey( 'tags_hashtags', $list );
+		$this->assertArrayHasKey( 'channel_alias', $list );
+		$this->assertSame( 'Autor', $list['author'] );
 	}
 }

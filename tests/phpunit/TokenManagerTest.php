@@ -92,6 +92,23 @@ class TokenManagerTest extends WP_UnitTestCase {
 		return $this->channels->find( $id );
 	}
 
+	public function test_health_report_to_array_shape(): void {
+		$report = new \Voceador\Channels\HealthReport( true, 'ok', array( 'a' ), array( 'b' ), '2030-01-01 00:00:00', array( 'type' => 'PAGE' ) );
+
+		$this->assertSame(
+			array(
+				'valid'          => true,
+				'message'        => 'ok',
+				'scopes'         => array( 'a' ),
+				'missing_scopes' => array( 'b' ),
+				'expires_at'     => '2030-01-01 00:00:00',
+				'type'           => 'PAGE',
+			),
+			$report->to_array()
+		);
+		$this->assertSame( '', ( new \Voceador\Channels\HealthReport( false ) )->to_array()['type'] );
+	}
+
 	public function test_check_valid_token(): void {
 		$this->responses[] = $this->debug();
 

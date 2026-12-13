@@ -27,6 +27,9 @@ final class Plugin {
 		OAuth\Facebook::class,
 		TokenManager::class,
 		Admin\ConnectionsPage::class,
+		Admin\SettingsPage::class,
+		EditorIntegration::class,
+		Rest\PostsController::class,
 	);
 
 	/**
@@ -205,7 +208,8 @@ final class Plugin {
 				$c->get( Templates::class ),
 				$c->get( Settings::class ),
 				$c->get( Logger::class ),
-				$c->get( Queue::class )
+				$c->get( Queue::class ),
+				$c->get( Rules::class )
 			);
 		};
 
@@ -213,8 +217,20 @@ final class Plugin {
 			return new Rules( $c->get( ChannelRepository::class ), $c->get( Settings::class ) );
 		};
 
+		$this->factories[ Preview::class ] = static function ( Plugin $c ): Preview {
+			return new Preview( $c->get( Settings::class ), $c->get( ChannelRepository::class ), $c->get( Channels\ChannelRegistry::class ) );
+		};
+
 		$this->factories[ Trigger::class ] = static function ( Plugin $c ): Trigger {
 			return new Trigger( $c->get( Rules::class ), $c->get( JobRepository::class ), $c->get( Queue::class ), $c->get( Settings::class ), $c->get( Logger::class ) );
+		};
+
+		$this->factories[ EditorIntegration::class ] = static function ( Plugin $c ): EditorIntegration {
+			return new EditorIntegration( $c->get( Settings::class ), $c->get( ChannelRepository::class ), $c->get( Rules::class ), $c->get( JobRepository::class ) );
+		};
+
+		$this->factories[ Rest\PostsController::class ] = static function ( Plugin $c ): Rest\PostsController {
+			return new Rest\PostsController( $c->get( Preview::class ), $c->get( JobRepository::class ), $c->get( Queue::class ), $c->get( Publisher::class ), $c->get( ChannelRepository::class ), $c->get( EditorIntegration::class ) );
 		};
 
 		$this->factories[ OAuth\Facebook::class ] = static function ( Plugin $c ): OAuth\Facebook {
@@ -238,6 +254,10 @@ final class Plugin {
 
 		$this->factories[ Admin\ConnectionsPage::class ] = static function ( Plugin $c ): Admin\ConnectionsPage {
 			return new Admin\ConnectionsPage( $c->get( AppCredentials::class ), $c->get( OAuth\Facebook::class ), $c->get( ChannelRepository::class ), $c->get( TokenManager::class ), $c->get( Channels\ChannelRegistry::class ) );
+		};
+
+		$this->factories[ Admin\SettingsPage::class ] = static function ( Plugin $c ): Admin\SettingsPage {
+			return new Admin\SettingsPage( $c->get( Settings::class ), $c->get( ChannelRepository::class ) );
 		};
 	}
 

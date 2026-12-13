@@ -138,15 +138,15 @@ final class CLI {
 		$rows     = array();
 
 		foreach ( $channels as $channel ) {
-			$report = $this->tokens->check( $channel );
+			$health = $this->tokens->check( $channel )->to_array();
 
 			$rows[] = array(
 				'channel'        => $channel->id,
 				'alias'          => $channel->alias,
-				'valid'          => $report->valid,
-				'message'        => $report->message,
-				'expires_at'     => (string) ( $report->expires_at ?? '' ),
-				'missing_scopes' => implode( ',', $report->missing_scopes ),
+				'valid'          => $health['valid'],
+				'message'        => $health['message'],
+				'expires_at'     => (string) ( $health['expires_at'] ?? '' ),
+				'missing_scopes' => implode( ',', $health['missing_scopes'] ),
 			);
 		}
 
@@ -195,12 +195,13 @@ final class CLI {
 				continue;
 			}
 
-			if ( ! in_array( $job->status, array( 'failed', 'skipped', 'rate_limited' ), true ) ) {
+			if ( ! $job->is_retryable() ) {
 				continue;
 			}
 
 			$this->jobs->release( $job->id, current_time( 'mysql', true ) );
-			$result[ $job->channel_id ] = $this->publisher->run( $job->id, $force );
+			// Reintento explícito: no pasa por la salvaguarda de los trabajos automáticos.
+			$result[ $job->channel_id ] = $this->publisher->run( $job->id, $force, false );
 		}
 
 		return $result;
@@ -350,7 +351,9 @@ final class CLI {
 	}
 
 	/**
-	 * `wp voceador channels check [<id>] [--all]`
+	 * `wp voceador channels check [<id>] [--all] [--format=<format>]`
+	 *
+	 * --format solo aplica a la tabla de un canal o de todos sin --all; con --all solo se imprime el resumen.
 	 *
 	 * @param array $args       Posicionales.
 	 * @param array $assoc_args Opciones.
@@ -372,7 +375,7 @@ final class CLI {
 			return;
 		}
 
-		\WP_CLI\Utils\format_items( 'table', $rows, array( 'channel', 'alias', 'valid', 'message', 'expires_at', 'missing_scopes' ) );
+		\WP_CLI\Utils\format_items( (string) ( $assoc_args['format'] ?? 'table' ), $rows, array( 'channel', 'alias', 'valid', 'message', 'expires_at', 'missing_scopes' ) );
 	}
 
 	/**

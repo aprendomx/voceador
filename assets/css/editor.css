@@ -1,0 +1,99 @@
+/**
+ * Panel "Redes" del editor de bloques.
+ *
+ * @package Voceador
+ */
+
+.voceador-panel__locked,
+.voceador-panel .components-notice {
+	margin: 0 0 12px;
+}
+
+.voceador-panel__over {
+	color: #b32d2e;
+	margin: -8px 0 12px;
+}
+
+.voceador-panel__job-error {
+	color: #b32d2e;
+}
+
+.voceador-panel__channels {
+	margin: 0 0 16px;
+	padding: 0;
+	border: 0;
+}
+
+.voceador-panel__channels legend,
+.voceador-panel__preview-title {
+	font-weight: 600;
+	margin: 0 0 8px;
+	padding: 0;
+}
+
+.voceador-panel__manual {
+	margin: 4px 0 0;
+	color: #757575;
+}
+
+.voceador-panel__preview,
+.voceador-panel__job {
+	border-top: 1px solid #e0e0e0;
+	padding: 12px 0;
+}
+
+.voceador-panel__preview-label {
+	margin: 8px 0 4px;
+	color: #757575;
+}
+
+.voceador-panel__caption {
+	white-space: pre-wrap;
+	word-break: break-word;
+	background: #f6f7f7;
+	border-radius: 2px;
+	padding: 8px;
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+.voceador-panel__warnings {
+	margin: 8px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.voceador-panel__warning {
+	background: #fcf9e8;
+	border-left: 3px solid #dba617;
+	padding: 4px 8px;
+	margin: 0 0 4px;
+	font-size: 12px;
+}
+
+.voceador-panel__warning--media_error {
+	background: #fcf0f1;
+	border-left-color: #d63638;
+}
+
+.voceador-panel__status {
+	margin-top: 8px;
+}
+
+.voceador-panel__job p {
+	margin: 0 0 4px;
+}
+
+.voceador-panel__job-comment,
+.voceador-panel__job-edited,
+.voceador-panel__hint {
+	color: #757575;
+	font-size: 12px;
+}
+
+.voceador-panel__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 8px;
+}

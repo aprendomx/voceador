@@ -161,14 +161,7 @@ final class ConnectionsPage implements Registrable {
 
 		if ( 'check' === $action ) {
 			$report = $this->tokens->check( $channel );
-			$health = array(
-				'valid'          => $report->valid,
-				'message'        => $report->message,
-				'scopes'         => $report->scopes,
-				'missing_scopes' => $report->missing_scopes,
-				'expires_at'     => $report->expires_at,
-				'type'           => (string) ( $report->raw['type'] ?? '' ),
-			);
+			$health = $report->to_array();
 
 			if ( $report->valid ) {
 				$this->channels->set_status( $channel->id, $channel->status, $health );
@@ -202,7 +195,7 @@ final class ConnectionsPage implements Registrable {
 
 		$this->save_app_from( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- save_app_from() sanea cada campo.
 
-		$this->back( __( 'Credenciales guardadas.', 'voceador' ) );
+		$this->back( 'credentials_saved' );
 	}
 
 	/**
@@ -217,31 +210,23 @@ final class ConnectionsPage implements Registrable {
 
 		check_admin_referer( self::ACTION_CHANNEL . '_' . $action . '_' . $channel_id . '|' . $notice_key );
 
-		$result   = $this->run_channel_action( $action, $channel_id, $notice_key );
-		$messages = array(
-			'checked'      => __( 'El token sigue siendo válido.', 'voceador' ),
-			'paused'       => __( 'El token ya no sirve: el canal quedó pausado.', 'voceador' ),
-			'disconnected' => __( 'Canal desconectado.', 'voceador' ),
-			'dismissed'    => __( 'Aviso descartado.', 'voceador' ),
-			'missing'      => __( 'Ese canal ya no existe.', 'voceador' ),
+		$result = $this->run_channel_action( $action, $channel_id, $notice_key );
+		$ids    = array(
+			'checked'      => 'check_ok',
+			'paused'       => 'check_paused',
+			'disconnected' => 'disconnected',
+			'dismissed'    => 'dismissed',
+			'missing'      => 'channel_missing',
 		);
 
-		$this->back( $messages[ $result ] ?? __( 'Acción desconocida.', 'voceador' ) );
+		$this->back( $ids[ $result ] ?? 'unknown_action' );
 	}
 
 	/**
-	 * Pinta los mensajes que llegan por la URL.
+	 * Pinta los mensajes que llegan por la URL (solo ids conocidos).
 	 */
 	private function render_messages(): void {
-		// Mensajes propios tras una redirección; el nonce lo valida quien ejecuta la acción.
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended
-		if ( isset( $_GET['voceador_msg'] ) ) {
-			echo '<div class="notice notice-success"><p>' . esc_html( sanitize_text_field( wp_unslash( $_GET['voceador_msg'] ) ) ) . '</p></div>';
-		}
-		if ( isset( $_GET['voceador_error'] ) ) {
-			echo '<div class="notice notice-error"><p>' . esc_html( sanitize_text_field( wp_unslash( $_GET['voceador_error'] ) ) ) . '</p></div>';
-		}
-		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		Messages::render_notices();
 	}
 
 	/**
@@ -456,12 +441,12 @@ final class ConnectionsPage implements Registrable {
 	}
 
 	/**
-	 * Vuelve a la pantalla con un mensaje.
+	 * Vuelve a la pantalla con un id de mensaje.
 	 *
-	 * @param string $message Mensaje.
+	 * @param string $id Id del mensaje (ver Messages).
 	 */
-	private function back( string $message ): void {
-		wp_safe_redirect( add_query_arg( array( 'voceador_msg' => rawurlencode( $message ) ), admin_url( 'admin.php?page=' . self::SLUG ) ) );
+	private function back( string $id ): void {
+		wp_safe_redirect( Messages::url( admin_url( 'admin.php?page=' . self::SLUG ), $id ) );
 		exit;
 	}
 }
